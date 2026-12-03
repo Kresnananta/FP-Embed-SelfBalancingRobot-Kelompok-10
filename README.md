@@ -1,0 +1,147 @@
+# Self-Balancing Robot — Final Project Praktikum Sistem Tertanam
+
+## 1. Judul & Identitas Kelompok
+- **Judul Proyek:** Self-Balancing Robot Berbasis ESP32 dengan Sensor Fusion Madgwick AHRS dan Kendali PID Dual-Core
+- **Kelompok:** Kelompok `[Nomor Kelompok]`
+- **Anggota:**
+  1. `[Nama Lengkap 1]` — `[NRP 1]`
+  2. `[Nama Lengkap 2]` — `[NRP 2]`
+  3. `[Nama Lengkap 3]` — `[NRP 3]`
+
+---
+
+## 2. Latar Belakang & Tujuan
+Self-Balancing Robot bekerja berdasarkan prinsip *inverted pendulum* (bandul terbalik), yaitu sistem yang secara alami tidak stabil dan membutuhkan koreksi gaya dorong roda secara kontinu untuk mempertahankan posisi tegak.
+
+**Target Performa:**
+- Mampu berdiri tegak secara mandiri di titik start tanpa penyangga eksternal (Target Skor 80).
+- Mampu dikendalikan jarak jauh menggunakan smartphone (WiFi SoftAP + WebSocket Joystick) untuk melaju lurus ke Checkpoint 1 (Skor 85) dan bermanuver halus melewati tikungan S menuju Checkpoint 2 & 3 (Skor 90–100).
+- Memenuhi batas dimensi maksimal Guidebook (Lebar ≤ 20 cm, Tinggi ≤ 30 cm).
+
+---
+
+## 3. Spesifikasi Hardware & Bill of Materials (BOM)
+
+| No | Komponen | Spesifikasi Aktual | Jumlah | Estimasi / Biaya Riil (Rp) |
+| :-: | :--- | :--- | :-: | ---: |
+| 1 | Mikrokontroler | ESP32 DevKit V1 (Dual-Core 240 MHz, WiFi) | 1 | `[Isi biaya]` |
+| 2 | Sensor IMU | MPU6050 (GY-521, 6-axis Accel + Gyro, I2C) | 1 | `[Isi biaya]` |
+| 3 | Motor Driver | L298N Dual H-Bridge | 1 | `[Isi biaya]` |
+| 4 | Motor DC | Motor DC Gearbox Kuning TT (3–6V, 1:48) | 2 | `[Isi biaya]` |
+| 5 | Roda | Roda Karet TT (diameter ~65 mm) | 2 | `[Isi biaya]` |
+| 6 | Sumber Daya | Baterai 2× 18650 Seri (7.4V–8.4V) + Holder + Saklar | 1 set | `[Isi biaya]` |
+| 7 | Regulator Daya | Buck Converter Step-Down (MP1584 / LM2596 → 5.0V) + Kapasitor 470µF | 1 set | `[Isi biaya]` |
+| 8 | Sasis / Body | `[Akrilik / PVC Board / 3D Print]` + Spacer M3 | 1 set | `[Isi biaya]` |
+| 9 | Kabel & Konektor | Kabel AWG 20, Jumper, Perfboard/Header | 1 set | `[Isi biaya]` |
+| | **Total Biaya Riil** | | | **`Rp [Total]`** |
+
+---
+
+## 4. Arsitektur Sistem & Wiring Diagram
+
+### 4.1 Blok Diagram Sistem (Dual-Core ESP32)
+```mermaid
+flowchart LR
+    subgraph CORE0["ESP32 Core 0 (Komunikasi)"]
+        AP["WiFi SoftAP + WebSocket"]
+        UI["HP Browser Joystick + Live Tuning"]
+        FS["Failsafe Watchdog (450 ms)"]
+        UI <--> AP --> FS
+    end
+    subgraph CORE1["ESP32 Core 1 (Real-Time Control 500 Hz)"]
+        IMU["MPU6050 (I2C 400 kHz, DLPF 42 Hz)"]
+        MAD["Madgwick AHRS Filter"]
+        PID["PID Controller + Auto-Trim Kt"]
+        MIX["Differential Mixing + Deadzone pwm_base"]
+        DRV["L298N Dual H-Bridge"]
+        MOT["2x Motor DC Gear Kuning"]
+        IMU --> MAD --> PID --> MIX --> DRV --> MOT
+        FS --> PID
+        FS --> MIX
+    end
+```
+*(Lampirkan gambar blok diagram & skematik fisik di `assets/block_diagram.png` dan `assets/wiring_diagram.png`)*
+
+### 4.2 Tabel Pinout Lengkap (ESP32 DevKit V1)
+
+| Perangkat | Pin Modul | Pin ESP32 DevKit | Keterangan |
+| :--- | :---: | :---: | :--- |
+| **MPU6050** | `VCC` | `3V3` | Daya logika 3.3V |
+| **MPU6050** | `GND` | `GND` | Common Ground |
+| **MPU6050** | `SDA` | `GPIO 21` | I2C Data (400 kHz) |
+| **MPU6050** | `SCL` | `GPIO 22` | I2C Clock (400 kHz) |
+| **L298N (Kiri)** | `ENA` | `GPIO 25` | PWM Motor Kiri (**cabut jumper ENA!**) |
+| **L298N (Kiri)** | `IN1` | `GPIO 26` | Arah 1 Motor Kiri |
+| **L298N (Kiri)** | `IN2` | `GPIO 27` | Arah 2 Motor Kiri |
+| **L298N (Kanan)** | `ENB` | `GPIO 32` | PWM Motor Kanan (**cabut jumper ENB!**) |
+| **L298N (Kanan)** | `IN3` | `GPIO 33` | Arah 1 Motor Kanan |
+| **L298N (Kanan)** | `IN4` | `GPIO 14` | Arah 2 Motor Kanan |
+
+### 4.3 Skema Power Management (Pemisah Daya Logika & Motor)
+- **Jalur Daya Motor:** `Baterai 2S (7.4V–8.4V)` → `Saklar Utama` → `Kapasitor 470µF` → Terminal `+12V / VMS` L298N.
+- **Jalur Daya Logika:** `Baterai 2S` (setelah saklar) → `Buck Converter (set 5.0V)` → Pin `VIN / 5V` ESP32 → Pin `3V3` ESP32 ke MPU6050.
+- **Penting:** Pin `5V` output pada L298N **tidak dihubungkan** ke ESP32 untuk mencegah *brownout* akibat lonjakan arus motor. Seluruh jalur `GND` (Baterai, L298N, Buck Converter, ESP32, MPU6050) disatukan (*Common Ground*).
+
+---
+
+## 5. Implementasi Metode (Inti Teknis)
+
+### 5.1 Data Akuisisi & Filtering
+- MPU6050 diakses langsung melalui register I2C pada 400 kHz dengan **Digital Low-Pass Filter (DLPF ~42 Hz)** untuk meredam getaran mekanis gearbox motor kuning.
+- Sebelum beroperasi, dilakukan kalibrasi bias gyroscope (`calibrateGyro`) sebanyak 600 sampel saat diam.
+- Penggabungan data accelerometer dan gyroscope menggunakan **Madgwick AHRS** (adaptasi dari `archlab-sciencetokyo/robbit_project` / `xioTechnologies/Fusion`, MIT License) dengan *fast startup gain* (`0.9` → `0.1`) untuk menghasilkan estimasi sudut yang halus tanpa drift.
+
+### 5.2 Sistem Kontrol & Multitasking
+- **Control Loop 500 Hz (2 ms)** berjalan deterministik di **Core 1** menggunakan `micros()`, sementara **WiFi SoftAP + WebSocket Joystick & Live Tuning** berjalan di **Core 0** (sinkronisasi thread-safe dengan `portMUX_TYPE` spinlock).
+- **Algoritma PID** dilengkapi:
+  - *Anti-windup* pada komponen Integral (`INTEGRAL_MAX`).
+  - *Low-pass filter* pada komponen Derivative (`D_FILTER_ALPHA`) untuk meredam jitter pada motor TT.
+  - Kompensasi *deadzone* motor (`pwm_base`) karena *voltage drop* L298N (~2V) dan gesekan gearbox.
+  - *Auto-trim torque feedback* (`Kt`) untuk mencegah robot meluncur perlahan saat diam tanpa encoder.
+  - *Ramping* target kemiringan (`DRIVE_RAMP_PER_LOOP`) & *differential steering* agar belok di tikungan S tetap stabil.
+  - *Safety cutoff* (`|sudut| > 38°`) dan *failsafe watchdog* remote (`450 ms`).
+
+**Parameter Final Hasil Tuning:**
+- Setpoint sudut keseimbangan (`targetAngle`): `[Isi nilai akhir]`°
+- `Kp`: `[Isi]` | `Ki`: `[Isi]` | `Kd`: `[Isi]`
+- `pwm_base`: `[Isi]` | `Kt`: `[Isi]`
+
+---
+
+## 6. Hasil Pengujian & Data Eksperimen
+
+### 6.1 Grafik Serial Plotter
+- **Perbandingan Sudut Raw vs Filtered (Madgwick):**
+  *(Sisipkan `![Raw vs Filtered](assets/plot_raw_vs_filtered.png)`)*
+- **Respon Osilasi Sudut Saat Menjaga Keseimbangan:**
+  *(Sisipkan `![Respon Balancing](assets/plot_balancing.png)`)*
+
+### 6.2 Tabel Pengujian Performa di Lintasan
+
+| Percobaan | Jarak Tempuh (m) | Waktu Tempuh (detik) | Checkpoint Tercapai | Status (Berhasil/Jatuh) |
+| :-: | :-: | :-: | :--- | :--- |
+| 1 | `[Isi]` | `[Isi]` | `[Start / CP1 / CP2 / CP3]` | `[Isi]` |
+| 2 | `[Isi]` | `[Isi]` | `[Isi]` | `[Isi]` |
+| 3 | `[Isi]` | `[Isi]` | `[Isi]` | `[Isi]` |
+
+---
+
+## 7. Analisis Kendala & Evaluasi
+*(Isi dengan kendala riil yang tim alami beserta solusinya, contoh:)*
+1. **Deadzone & Voltage Drop L298N (~2V):** Motor TT kuning tidak langsung berputar pada PWM rendah. *Solusi:* Pengukuran deadzone menggunakan `test/test_motor` dan kompensasi melalui parameter `pwm_base`.
+2. **Backlash Gearbox Plastik & Getaran pada IMU:** Getaran motor membuat pembacaan accelerometer berisik. *Solusi:* Aktivasi DLPF 42 Hz pada MPU6050, pemasangan IMU kaku dekat poros roda, serta filter Madgwick + LPF pada komponen Derivative PID.
+3. **Brownout ESP32 saat Motor Reverse:** Lonjakan arus motor saat balik arah membuat ESP32 reset. *Solusi:* Pemisahan daya logika memakai Buck Converter 5V tersendiri + kapasitor decoupling 470µF.
+4. **Center of Gravity (CoG):** Posisi baterai memengaruhi kecepatan jatuh robot. *Solusi:* Penempatan baterai di deck atas agar momen inersia lebih besar dan PID lebih mudah menstabilkan.
+
+---
+
+## 8. Kesimpulan & Video Demonstrasi
+- **Kesimpulan:** `[Ringkas pencapaian performa robot pada uji lintasan dan pembelajaran utama tim]`
+- **Video Demonstrasi:** `[Tempel link YouTube / Google Drive video demo robot di sini]`
+
+---
+
+## Panduan Cepat Build & Upload (PlatformIO)
+1. **Tahap 1 — Uji IMU (`test/test_imu`):** Buka `platformio.ini`, aktifkan `src_dir = test/test_imu`, upload, lalu buka Serial Monitor/Plotter (115200 baud). Pastikan sudut bernilai **positif saat robot condong ke depan** (jika terbalik, ubah `USE_PITCH_AXIS` / `ANGLE_SIGN` di `include/config.h`).
+2. **Tahap 2 — Uji Motor & Deadzone (`test/test_motor`):** **Cabut jumper ENA & ENB di L298N**, aktifkan `src_dir = test/test_motor`, upload, kirim `f` untuk cek arah maju dan `d` untuk mencari nilai `pwm_base`.
+3. **Tahap 3 — Balancing & Remote HP (`src`):** Aktifkan `src_dir = src`, upload. Hubungkan HP ke WiFi **`SBR-Kelompok`** (password: `12345678`), buka browser ke **`http://192.168.4.1`** untuk mengontrol joystick dan melakukan *live tuning* PID (klik **Save Flash** untuk menyimpan permanen).

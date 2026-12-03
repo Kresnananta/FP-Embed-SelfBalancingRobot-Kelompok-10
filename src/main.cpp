@@ -1,0 +1,421 @@
+/*
+ * Self-Balancing Robot — Firmware Utama (Dual-Core ESP32)
+ * ============================================================================
+ * Arsitektur:
+ * - Diadaptasi dari archlab-sciencetokyo/robbit_project (Madgwick AHRS + 500 Hz
+ *   PID + kompensasi deadzone `pwm_base` + auto-trim torque feedback `Kt`)
+ * - Diupgrade untuk 2 Motor DC Differential (L298N) & Remote Joystick HP via
+ *   WiFi SoftAP + WebSocket + penyimpanan NVS Flash.
+ *
+ * Pembagian Dual-Core FreeRTOS (Modul 4):
+ * - Core 1 (loop): Real-time balancing control 500 Hz (2 ms deterministik)
+ * - Core 0 (commTask): WiFi SoftAP, HTTP Web UI, WebSocket Joystick & Live Tuning
+ */
+
+#include <Arduino.h>
+#include <WiFi.h>
+#include <WebServer.h>
+#include <WebSocketsServer.h>
+#include <Preferences.h>
+
+#include "config.h"
+#include "mpu6050_driver.h"
+#include "madgwick.h"
+#include "l298n_driver.h"
+#include "web_ui.h"
+
+// ============================================================================
+// Objek Global & Struktur Data Bersama (Dilindungi Spinlock Antar-Core)
+// ============================================================================
+Mpu6050Driver imu(MPU6050_ADDR);
+MadgwickAHRS  ahrs;
+L298NDriver   motors;
+WebServer     httpServer(80);
+WebSocketsServer wsServer(81);
+Preferences   prefs;
+
+portMUX_TYPE sharedMux = portMUX_INITIALIZER_UNLOCKED;
+
+struct TuningParams {
+    float targetAngle = DEFAULT_TARGET_ANGLE;
+    float kp          = DEFAULT_KP;
+    float ki          = DEFAULT_KI;
+    float kd          = DEFAULT_KD;
+    float pwmBase     = DEFAULT_PWM_BASE;
+    float kt          = DEFAULT_KT;
+};
+
+struct RemoteState {
+    float    throttle      = 0.0f; // -1.0 (mundur) .. +1.0 (maju)
+    float    steer         = 0.0f; // -1.0 (kiri)   .. +1.0 (kanan)
+    uint32_t lastCommandMs = 0;
+};
+
+struct TelemetrySnapshot {
+    float angle     = 0.0f;
+    float targetRef = 0.0f;
+    float leftCmd   = 0.0f;
+    float rightCmd  = 0.0f;
+    bool  standing  = false;
+};
+
+TuningParams      gParams;
+RemoteState       gRemote;
+TelemetrySnapshot gTelemetry;
+
+// Flag permintaan simpan/reset Flash dari Core 0 -> diproses aman
+volatile bool gReqSaveFlash  = false;
+volatile bool gReqResetFlash = false;
+
+// ============================================================================
+// Variabel Internal Control Loop (Eksklusif Core 1)
+// ============================================================================
+uint32_t lastLoopUs  = 0;
+uint32_t loopCounter = 0;
+
+float integralTerm   = 0.0f;
+float prevError      = 0.0f;
+float filteredDeriv  = 0.0f;
+float targetAdd      = 0.0f;  // Auto-trim offset dari torque feedback Kt
+float driveTilt      = 0.0f;  // Target sudut miring hasil ramping joystick
+int32_t pwmSum       = 0;
+int     torqCounter  = 0;
+constexpr int LOOP_TORQ_INTERVAL = 20; // Update auto-trim setiap 20 loop (40 ms)
+
+// ============================================================================
+// Penyimpanan Parameter ke NVS Flash ESP32
+// ============================================================================
+void loadParamsFromFlash() {
+    prefs.begin("sbr_cfg", true);
+    portENTER_CRITICAL(&sharedMux);
+    gParams.targetAngle = prefs.getFloat("target", DEFAULT_TARGET_ANGLE);
+    gParams.kp          = prefs.getFloat("kp",     DEFAULT_KP);
+    gParams.ki          = prefs.getFloat("ki",     DEFAULT_KI);
+    gParams.kd          = prefs.getFloat("kd",     DEFAULT_KD);
+    gParams.pwmBase     = prefs.getFloat("pbase",  DEFAULT_PWM_BASE);
+    gParams.kt          = prefs.getFloat("kt",     DEFAULT_KT);
+    portEXIT_CRITICAL(&sharedMux);
+    prefs.end();
+}
+
+void saveParamsToFlash() {
+    TuningParams p;
+    portENTER_CRITICAL(&sharedMux);
+    p = gParams;
+    portEXIT_CRITICAL(&sharedMux);
+
+    prefs.begin("sbr_cfg", false);
+    prefs.putFloat("target", p.targetAngle);
+    prefs.putFloat("kp",     p.kp);
+    prefs.putFloat("ki",     p.ki);
+    prefs.putFloat("kd",     p.kd);
+    prefs.putFloat("pbase",  p.pwmBase);
+    prefs.putFloat("kt",     p.kt);
+    prefs.end();
+    Serial.println("[FLASH] Parameter PID tersimpan ke NVS!");
+}
+
+void resetParamsToDefault() {
+    portENTER_CRITICAL(&sharedMux);
+    gParams = TuningParams{};
+    portEXIT_CRITICAL(&sharedMux);
+    saveParamsToFlash();
+}
+
+// ============================================================================
+// Komunikasi WebSocket & HTTP Server (Berjalan di Core 0)
+// ============================================================================
+void sendParamsToClient(uint8_t clientNum) {
+    TuningParams p;
+    portENTER_CRITICAL(&sharedMux);
+    p = gParams;
+    portEXIT_CRITICAL(&sharedMux);
+
+    char msg[96];
+    snprintf(msg, sizeof(msg), "C,%.2f,%.2f,%.1f,%.3f,%.0f,%.1f",
+             p.targetAngle, p.kp, p.ki, p.kd, p.pwmBase, p.kt);
+    wsServer.sendTXT(clientNum, msg);
+}
+
+void onWebSocketEvent(uint8_t num, WStype_t type, uint8_t *payload, size_t length) {
+    if (type == WStype_CONNECTED) {
+        sendParamsToClient(num);
+        return;
+    }
+    if (type == WStype_DISCONNECTED) {
+        portENTER_CRITICAL(&sharedMux);
+        gRemote.throttle = 0.0f;
+        gRemote.steer    = 0.0f;
+        portEXIT_CRITICAL(&sharedMux);
+        return;
+    }
+    if (type != WStype_TEXT || length == 0) return;
+
+    char cmd = (char)payload[0];
+    if (cmd == 'J') {
+        // Format: J,<throttle>,<steer>
+        float th = 0.0f, st = 0.0f;
+        if (sscanf((const char*)payload, "J,%f,%f", &th, &st) == 2) {
+            th = constrain(th, -1.0f, 1.0f);
+            st = constrain(st, -1.0f, 1.0f);
+            portENTER_CRITICAL(&sharedMux);
+            gRemote.throttle      = th;
+            gRemote.steer         = st;
+            gRemote.lastCommandMs = millis();
+            portEXIT_CRITICAL(&sharedMux);
+        }
+    } else if (cmd == 'P') {
+        // Format: P,<target>,<kp>,<ki>,<kd>,<pwmBase>,<kt>
+        TuningParams p;
+        if (sscanf((const char*)payload, "P,%f,%f,%f,%f,%f,%f",
+                   &p.targetAngle, &p.kp, &p.ki, &p.kd, &p.pwmBase, &p.kt) == 6) {
+            p.pwmBase = constrain(p.pwmBase, 0.0f, 150.0f);
+            portENTER_CRITICAL(&sharedMux);
+            gParams = p;
+            portEXIT_CRITICAL(&sharedMux);
+        }
+    } else if (cmd == 'S') {
+        gReqSaveFlash = true;
+    } else if (cmd == 'R') {
+        gReqResetFlash = true;
+    } else if (cmd == 'G') {
+        sendParamsToClient(num);
+    }
+}
+
+void commTask(void *pvParameters) {
+    (void)pvParameters;
+
+    // Mode Access Point Mandiri: zero dependency router/hotspot di ruang Bunker
+    WiFi.mode(WIFI_AP);
+    WiFi.softAP(WIFI_AP_SSID, WIFI_AP_PASS);
+    Serial.printf("[WIFI] SoftAP aktif! SSID: %s | Pass: %s | IP: %s\n",
+                  WIFI_AP_SSID, WIFI_AP_PASS, WiFi.softAPIP().toString().c_str());
+
+    httpServer.on("/", []() {
+        httpServer.send_P(200, "text/html", WEB_UI_HTML);
+    });
+    httpServer.begin();
+
+    wsServer.begin();
+    wsServer.onEvent(onWebSocketEvent);
+
+    uint32_t lastTelemMs = 0;
+
+    while (true) {
+        httpServer.handleClient();
+        wsServer.loop();
+
+        if (gReqSaveFlash) {
+            gReqSaveFlash = false;
+            saveParamsToFlash();
+        }
+        if (gReqResetFlash) {
+            gReqResetFlash = false;
+            resetParamsToDefault();
+            for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) {
+                if (wsServer.clientIsConnected(i)) sendParamsToClient(i);
+            }
+        }
+
+        // Kirim telemetri ke HP setiap 100 ms (10 Hz)
+        uint32_t nowMs = millis();
+        if (nowMs - lastTelemMs >= 100) {
+            lastTelemMs = nowMs;
+            if (wsServer.connectedClients() > 0) {
+                TelemetrySnapshot snap;
+                portENTER_CRITICAL(&sharedMux);
+                snap = gTelemetry;
+                portEXIT_CRITICAL(&sharedMux);
+
+                char msg[80];
+                snprintf(msg, sizeof(msg), "T,%.2f,%.2f,%.0f,%.0f,%d",
+                         snap.angle, snap.targetRef, snap.leftCmd, snap.rightCmd,
+                         snap.standing ? 1 : 0);
+                wsServer.broadcastTXT(msg);
+            }
+        }
+
+        vTaskDelay(pdMS_TO_TICKS(2));
+    }
+}
+
+// ============================================================================
+// Setup Awal (Berjalan di Core 1)
+// ============================================================================
+void setup() {
+    Serial.begin(115200);
+    pinMode(PIN_LED_STATUS, OUTPUT);
+    digitalWrite(PIN_LED_STATUS, LOW);
+
+    motors.begin();
+    loadParamsFromFlash();
+
+    if (!imu.begin()) {
+        Serial.println("[ERROR] MPU6050 tidak terdeteksi di I2C (0x68)!");
+        while (true) {
+            digitalWrite(PIN_LED_STATUS, !digitalRead(PIN_LED_STATUS));
+            delay(200);
+        }
+    }
+
+    Serial.println("[INIT] Kalibrasi Gyro — tahan robot DIAM selama 1.5 detik...");
+    imu.calibrateGyro(600);
+
+    // Konvergensi cepat quaternion Madgwick saat startup (pola robbit-esp)
+    ahrs.begin(LOOP_HZ);
+    ahrs.setGain(0.9f);
+    ImuData d;
+    for (int i = 0; i < 400; i++) {
+        if (imu.readScaled(d)) {
+            ahrs.updateIMU(d.gx, d.gy, d.gz, d.ax, d.ay, d.az);
+        }
+        delayMicroseconds(LOOP_PERIOD_US);
+    }
+    ahrs.setGain(0.1f); // Gain normal untuk kestabilan tinggi saat beroperasi
+
+    // Jalankan task WiFi + WebSocket di Core 0 agar tidak mengganggu loop 500 Hz di Core 1
+    xTaskCreatePinnedToCore(
+        commTask,
+        "CommTask",
+        6144,
+        nullptr,
+        1,
+        nullptr,
+        0 // Pin ke Core 0
+    );
+
+    digitalWrite(PIN_LED_STATUS, HIGH);
+    Serial.println("[READY] Control loop 500 Hz aktif di Core 1!");
+    lastLoopUs = micros();
+}
+
+// ============================================================================
+// Control Loop Real-Time 500 Hz / 2 ms (Eksklusif Core 1)
+// ============================================================================
+void loop() {
+    // 1. Penjadwalan Periodik Deterministik (2000 us = 500 Hz)
+    uint32_t nowUs = micros();
+    if ((uint32_t)(nowUs - lastLoopUs) < LOOP_PERIOD_US) return;
+    lastLoopUs += LOOP_PERIOD_US;
+    // Lindungi dari catch-up beruntun jika pernah terjadi keterlambatan besar
+    if ((uint32_t)(nowUs - lastLoopUs) > LOOP_PERIOD_US * 4) {
+        lastLoopUs = nowUs;
+    }
+    loopCounter++;
+
+    // 2. Akuisisi & Sensor Fusion IMU (Madgwick AHRS)
+    ImuData d;
+    if (!imu.readScaled(d)) return;
+
+    ahrs.updateIMU(d.gx, d.gy, d.gz, d.ax, d.ay, d.az);
+    float rawAngle = USE_PITCH_AXIS
+        ? atan2f(-d.ax, sqrtf(d.ay * d.ay + d.az * d.az)) * MadgwickAHRS::RAD2DEG
+        : atan2f(d.ay, d.az) * MadgwickAHRS::RAD2DEG;
+    float angle = (USE_PITCH_AXIS ? ahrs.getPitch() : ahrs.getRoll()) * ANGLE_SIGN;
+    rawAngle *= ANGLE_SIGN;
+
+    // 3. Ambil snapshot parameter & perintah remote secara thread-safe
+    TuningParams p;
+    RemoteState  r;
+    portENTER_CRITICAL(&sharedMux);
+    p = gParams;
+    r = gRemote;
+    portEXIT_CRITICAL(&sharedMux);
+
+    // Failsafe Watchdog Remote: jika koneksi HP putus > REMOTE_TIMEOUT_MS, hentikan gerak
+    bool remoteActive = (millis() - r.lastCommandMs) <= REMOTE_TIMEOUT_MS;
+    float cmdThrottle = remoteActive ? r.throttle : 0.0f;
+    float cmdSteer    = remoteActive ? r.steer    : 0.0f;
+
+    // 4. Ramping Target Sudut untuk Maju/Mundur Halus (Anti-Jungkir)
+    float desiredDriveTilt = cmdThrottle * MAX_DRIVE_ANGLE_DEG;
+    if (driveTilt < desiredDriveTilt) {
+        driveTilt = min(driveTilt + DRIVE_RAMP_PER_LOOP, desiredDriveTilt);
+    } else if (driveTilt > desiredDriveTilt) {
+        driveTilt = max(driveTilt - DRIVE_RAMP_PER_LOOP, desiredDriveTilt);
+    }
+
+    // 5. Auto-Trim Torque Feedback (Adaptasi robbit-esp agar tidak kabur saat diam)
+    bool isDriving = fabsf(cmdThrottle) > 0.08f;
+    if (!isDriving) {
+        torqCounter++;
+        if (torqCounter >= LOOP_TORQ_INTERVAL) {
+            float candidate = targetAdd - p.kt * (float)pwmSum * 0.000001f;
+            targetAdd = constrain(candidate, -6.0f, 6.0f);
+            pwmSum = 0;
+            torqCounter = 0;
+        }
+    } else {
+        // Saat sedang dikemudikan maju/mundur, bekukan akumulasi auto-trim
+        pwmSum = 0;
+        torqCounter = 0;
+    }
+
+    float targetRef = p.targetAngle + targetAdd + driveTilt;
+
+    // 6. Safety Cutoff (Saat Startup Settle atau Robot Jatuh)
+    bool isFallen = fabsf(angle - p.targetAngle) > STOP_ANGLE_DEG;
+    bool standing = (loopCounter >= STARTUP_SETTLE_LOOPS) && !isFallen;
+
+    float leftCmd  = 0.0f;
+    float rightCmd = 0.0f;
+
+    if (!standing) {
+        motors.stop();
+        integralTerm  = 0.0f;
+        prevError     = 0.0f;
+        filteredDeriv = 0.0f;
+        targetAdd     = 0.0f;
+        driveTilt     = 0.0f;
+        pwmSum        = 0;
+        torqCounter   = 0;
+    } else {
+        // 7. Perhitungan PID (error > 0 saat condong depan -> roda dorong maju)
+        constexpr float dt = 1.0f / LOOP_HZ;
+        float error = angle - targetRef;
+
+        integralTerm += error * dt;
+        integralTerm = constrain(integralTerm, -INTEGRAL_MAX, INTEGRAL_MAX);
+
+        float rawDeriv = (error - prevError) / dt;
+        filteredDeriv  = D_FILTER_ALPHA * filteredDeriv + (1.0f - D_FILTER_ALPHA) * rawDeriv;
+        prevError      = error;
+
+        float pidOut = p.kp * error + p.ki * integralTerm + p.kd * filteredDeriv;
+        pidOut = constrain(pidOut, -DEFAULT_VMAX, DEFAULT_VMAX);
+
+        // Akumulasi torsi rata-rata untuk auto-trim Kt
+        pwmSum += (int32_t)pidOut;
+
+        // 8. Differential Mixing (Maju/Mundur + Belok Kiri/Kanan untuk Slalom S)
+        float steerOut = cmdSteer * MAX_STEER_PWM;
+        leftCmd  = pidOut + steerOut;
+        rightCmd = pidOut - steerOut;
+
+        motors.setBalanced(leftCmd, rightCmd, p.pwmBase, DEADBAND_OUT);
+    }
+
+    // 9. Update Snapshot Telemetri untuk Core 0
+    if (loopCounter % 25 == 0) {
+        portENTER_CRITICAL(&sharedMux);
+        gTelemetry.angle     = angle;
+        gTelemetry.targetRef = targetRef;
+        gTelemetry.leftCmd   = leftCmd;
+        gTelemetry.rightCmd  = rightCmd;
+        gTelemetry.standing  = standing;
+        portEXIT_CRITICAL(&sharedMux);
+    }
+
+    // 10. Output Serial Plotter 50 Hz (untuk grafik laporan `assets/`)
+    if (loopCounter % 10 == 0) {
+        Serial.print("Raw:");
+        Serial.print(rawAngle, 2);
+        Serial.print(",Angle:");
+        Serial.print(angle, 2);
+        Serial.print(",Target:");
+        Serial.print(targetRef, 2);
+        Serial.print(",Out:");
+        Serial.println((leftCmd + rightCmd) * 0.5f, 1);
+    }
+}
