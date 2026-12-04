@@ -2,25 +2,26 @@
 #include <Arduino.h>
 
 // ============================================================================
-// 1. PINOUT ESP32 DEVKIT V1 (Aman untuk 30-pin maupun 38-pin)
+// 1. PINOUT ESP32 DEVKITC 38-PIN (Semua di sisi 3V3 / breadboard)
 // ============================================================================
 
-// --- MPU6050 (I2C Default ESP32) ---
-constexpr int PIN_I2C_SDA = 21;
-constexpr int PIN_I2C_SCL = 22;
-constexpr uint8_t MPU6050_ADDR = 0x68; // Default GY-521 (AD0 = GND)
+// --- MPU-9250/6500 / MPU6050 (I2C Custom Pin di ESP32) ---
+constexpr int PIN_I2C_SDA = 33; // G33
+constexpr int PIN_I2C_SCL = 32; // G32
+constexpr uint8_t MPU6050_ADDR = 0x68; // Default (AD0 = GND)
 
-// --- L298N Motor Driver (6 pin berurutan di sisi kiri ESP32 DevKit!) ---
+// --- L298N Motor Driver (Semua di sisi 3V3, sebaris dari G25..G13) ---
 // PENTING: Cabut jumper hitam ENA dan ENB pada modul L298N!
+// Catatan G12: Strapping pin boot (disarankan pull-down 10k ke GND atau matikan L298N saat upload)
 // Motor Kiri (Channel A)
-constexpr int PIN_L_ENA = 25; // PWM kecepatan motor kiri
-constexpr int PIN_L_IN1 = 26; // Arah 1 motor kiri
-constexpr int PIN_L_IN2 = 27; // Arah 2 motor kiri
+constexpr int PIN_L_ENA = 25; // G25 — PWM kecepatan motor kiri
+constexpr int PIN_L_IN1 = 26; // G26 — Arah 1 motor kiri
+constexpr int PIN_L_IN2 = 27; // G27 — Arah 2 motor kiri
 
 // Motor Kanan (Channel B)
-constexpr int PIN_R_ENB = 32; // PWM kecepatan motor kanan
-constexpr int PIN_R_IN3 = 33; // Arah 1 motor kanan
-constexpr int PIN_R_IN4 = 14; // Arah 2 motor kanan
+constexpr int PIN_R_IN3 = 14; // G14 — Arah 1 motor kanan
+constexpr int PIN_R_IN4 = 12; // G12 — Arah 2 motor kanan
+constexpr int PIN_R_ENB = 13; // G13 — PWM kecepatan motor kanan
 
 // LED indikator bawaan ESP32 DevKit (GPIO 2)
 constexpr int PIN_LED_STATUS = 2;

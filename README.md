@@ -66,16 +66,16 @@ flowchart LR
 
 | Perangkat | Pin Modul | Pin ESP32 DevKit | Keterangan |
 | :--- | :---: | :---: | :--- |
-| **MPU6050** | `VCC` | `3V3` | Daya logika 3.3V |
-| **MPU6050** | `GND` | `GND` | Common Ground |
-| **MPU6050** | `SDA` | `GPIO 21` | I2C Data (400 kHz) |
-| **MPU6050** | `SCL` | `GPIO 22` | I2C Clock (400 kHz) |
-| **L298N (Kiri)** | `ENA` | `GPIO 25` | PWM Motor Kiri (**cabut jumper ENA!**) |
-| **L298N (Kiri)** | `IN1` | `GPIO 26` | Arah 1 Motor Kiri |
-| **L298N (Kiri)** | `IN2` | `GPIO 27` | Arah 2 Motor Kiri |
-| **L298N (Kanan)** | `ENB` | `GPIO 32` | PWM Motor Kanan (**cabut jumper ENB!**) |
-| **L298N (Kanan)** | `IN3` | `GPIO 33` | Arah 1 Motor Kanan |
-| **L298N (Kanan)** | `IN4` | `GPIO 14` | Arah 2 Motor Kanan |
+| **MPU-9250/6500** | `VCC` | `3V3` | Daya logika 3.3V |
+| **MPU-9250/6500** | `GND` | `GND` | Common Ground |
+| **MPU-9250/6500** | `SCL` | `G32` (`GPIO 32`) | I2C Clock (400 kHz) |
+| **MPU-9250/6500** | `SDA` | `G33` (`GPIO 33`) | I2C Data (400 kHz) |
+| **L298N (Kiri)** | `ENA` | `G25` (`GPIO 25`) | PWM Motor Kiri (**cabut jumper ENA!**) |
+| **L298N (Kiri)** | `IN1` | `G26` (`GPIO 26`) | Arah 1 Motor Kiri |
+| **L298N (Kiri)** | `IN2` | `G27` (`GPIO 27`) | Arah 2 Motor Kiri |
+| **L298N (Kanan)** | `IN3` | `G14` (`GPIO 14`) | Arah 1 Motor Kanan |
+| **L298N (Kanan)** | `IN4` | `G12` (`GPIO 12`) | Arah 2 Motor Kanan *(strapping pin, tambah pull-down 10k jika perlu)* |
+| **L298N (Kanan)** | `ENB` | `G13` (`GPIO 13`) | PWM Motor Kanan (**cabut jumper ENB!**) |
 
 ### 4.3 Skema Power Management (Pemisah Daya Logika & Motor)
 - **Jalur Daya Motor:** `Baterai 2S (7.4V–8.4V)` → `Saklar Utama` → `Kapasitor 470µF` → Terminal `+12V / VMS` L298N.

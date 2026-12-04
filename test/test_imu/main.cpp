@@ -32,7 +32,8 @@ void scanI2C() {
         }
     }
     if (found == 0) {
-        Serial.println("[I2C] ERROR: Tidak ada perangkat! Cek kabel SDA(21), SCL(22), VCC(3V3), GND.");
+        Serial.printf("[I2C] ERROR: Tidak ada perangkat! Cek kabel SDA(%d), SCL(%d), VCC(3V3), GND.\n",
+                      PIN_I2C_SDA, PIN_I2C_SCL);
     }
 }
 

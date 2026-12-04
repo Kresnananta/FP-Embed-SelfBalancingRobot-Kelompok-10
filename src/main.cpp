@@ -243,6 +243,8 @@ void commTask(void *pvParameters) {
 // ============================================================================
 // Setup Awal (Berjalan di Core 1)
 // ============================================================================
+bool gImuReady = false;
+
 void setup() {
     Serial.begin(115200);
     pinMode(PIN_LED_STATUS, OUTPUT);
@@ -251,14 +253,26 @@ void setup() {
     motors.begin();
     loadParamsFromFlash();
 
+    // Jalankan task WiFi + WebSocket di Core 0 terlebih dahulu agar Web Remote
+    // tetap bisa diuji meskipun MPU6050 belum tersambung
+    xTaskCreatePinnedToCore(
+        commTask,
+        "CommTask",
+        6144,
+        nullptr,
+        1,
+        nullptr,
+        0 // Pin ke Core 0
+    );
+
     if (!imu.begin()) {
-        Serial.println("[ERROR] MPU6050 tidak terdeteksi di I2C (0x68)!");
-        while (true) {
-            digitalWrite(PIN_LED_STATUS, !digitalRead(PIN_LED_STATUS));
-            delay(200);
-        }
+        gImuReady = false;
+        Serial.println("[WARN] MPU6050 belum terdeteksi di I2C (0x68).");
+        Serial.println("[WARN] WiFi SoftAP & Web Remote tetap aktif, namun motor dimatikan.");
+        return;
     }
 
+    gImuReady = true;
     Serial.println("[INIT] Kalibrasi Gyro — tahan robot DIAM selama 1.5 detik...");
     imu.calibrateGyro(600);
 
@@ -274,17 +288,6 @@ void setup() {
     }
     ahrs.setGain(0.1f); // Gain normal untuk kestabilan tinggi saat beroperasi
 
-    // Jalankan task WiFi + WebSocket di Core 0 agar tidak mengganggu loop 500 Hz di Core 1
-    xTaskCreatePinnedToCore(
-        commTask,
-        "CommTask",
-        6144,
-        nullptr,
-        1,
-        nullptr,
-        0 // Pin ke Core 0
-    );
-
     digitalWrite(PIN_LED_STATUS, HIGH);
     Serial.println("[READY] Control loop 500 Hz aktif di Core 1!");
     lastLoopUs = micros();
@@ -294,6 +297,12 @@ void setup() {
 // Control Loop Real-Time 500 Hz / 2 ms (Eksklusif Core 1)
 // ============================================================================
 void loop() {
+    if (!gImuReady) {
+        motors.stop();
+        digitalWrite(PIN_LED_STATUS, !digitalRead(PIN_LED_STATUS));
+        delay(300);
+        return;
+    }
     // 1. Penjadwalan Periodik Deterministik (2000 us = 500 Hz)
     uint32_t nowUs = micros();
     if ((uint32_t)(nowUs - lastLoopUs) < LOOP_PERIOD_US) return;
