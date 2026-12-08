@@ -6,8 +6,8 @@
 // ============================================================================
 // Driver MPU6050 Ringan Berbasis Register I2C (Zero External Library Conflict)
 // - DLPF ~42 Hz untuk meredam getaran gearbox motor TT kuning
-// - Gyro ±250 deg/s (131 LSB/deg/s), Accel ±2g (16384 LSB/g)
-// - Dilengkapi I2C timeout agar bus tidak hang saat ada noise motor
+// - Gyro ±1000 deg/s (32.8 LSB/deg/s, anti-jenuh saat jatuh!), Accel ±4g (8192 LSB/g)
+// - Dilengkapi I2C timeout & auto-reconfigure jika MPU sempat ter-reset saat benturan
 // ============================================================================
 
 struct ImuData {
@@ -34,19 +34,24 @@ public:
         Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
         Wire.setClock(400000); // Fast-mode I2C 400 kHz
         Wire.setTimeOut(10);   // Timeout 10 ms anti-hang
+        return reconfigure();
+    }
 
+    // Bangunkan MPU6050 & atur ulang register (mempertahankan offset kalibrasi gyro!)
+    bool reconfigure() {
         // Wake up MPU6050 & pilih clock PLL Gyro X (lebih stabil daripada internal RC)
         if (!writeReg(0x6B, 0x01)) return false;
-        delay(50);
+        delay(20);
 
         // CONFIG (0x1A): DLPF_CFG = 3 -> Accel BW 44 Hz, Gyro BW 42 Hz
         if (!writeReg(0x1A, 0x03)) return false;
 
-        // GYRO_CONFIG (0x1B): FS_SEL = 0 -> ±250 deg/s (131.0 LSB/deg/s)
-        if (!writeReg(0x1B, 0x00)) return false;
+        // GYRO_CONFIG (0x1B): FS_SEL = 2 -> ±1000 deg/s (32.8 LSB/deg/s)
+        // Rentang luas mencegah gyro jenuh saat robot jatuh ke lantai (~600 deg/s)!
+        if (!writeReg(0x1B, 0x10)) return false;
 
-        // ACCEL_CONFIG (0x1C): AFS_SEL = 0 -> ±2g (16384.0 LSB/g)
-        if (!writeReg(0x1C, 0x00)) return false;
+        // ACCEL_CONFIG (0x1C): AFS_SEL = 1 -> ±4g (8192.0 LSB/g)
+        if (!writeReg(0x1C, 0x08)) return false;
 
         return true;
     }
@@ -98,13 +103,13 @@ public:
         int16_t ax, ay, az, gx, gy, gz;
         if (!readRaw(ax, ay, az, gx, gy, gz)) return false;
 
-        out.ax = (float)ax / 16384.0f;
-        out.ay = (float)ay / 16384.0f;
-        out.az = (float)az / 16384.0f;
+        out.ax = (float)ax / 8192.0f;
+        out.ay = (float)ay / 8192.0f;
+        out.az = (float)az / 8192.0f;
 
-        out.gx = ((float)gx - _gxOff) / 131.0f;
-        out.gy = ((float)gy - _gyOff) / 131.0f;
-        out.gz = ((float)gz - _gzOff) / 131.0f;
+        out.gx = ((float)gx - _gxOff) / 32.8f;
+        out.gy = ((float)gy - _gyOff) / 32.8f;
+        out.gz = ((float)gz - _gzOff) / 32.8f;
         return true;
     }
 

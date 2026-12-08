@@ -66,16 +66,21 @@ public:
         driveOne(PIN_R_BIN1, PIN_R_BIN2, PIN_R_PWMB, PWM_CH_RIGHT, rightPwm, INVERT_RIGHT_MOTOR);
     }
 
-    // Set kecepatan dengan kompensasi deadzone (pwm_base) & deadband
-    void setBalanced(float leftCmd, float rightCmd, float pwmBase, float deadband = DEADBAND_OUT) {
-        auto applyComp = [pwmBase, deadband](float cmd) -> int16_t {
+    // Set kecepatan dengan kompensasi deadzone (pwm_base) + L/R motorTrim (live dari HP!)
+    // motorTrim > 0 -> tambah kompensasi deadzone motor KIRI; < 0 -> tambah motor KANAN
+    void setBalanced(float leftCmd, float rightCmd, float pwmBase,
+                     float motorTrim = DEFAULT_MOTOR_TRIM, float deadband = DEADBAND_OUT) {
+        float leftOff  = (motorTrim > 0.0f) ?  motorTrim : 0.0f;
+        float rightOff = (motorTrim < 0.0f) ? -motorTrim : 0.0f;
+
+        auto applyComp = [pwmBase, deadband](float cmd, float chOff) -> int16_t {
             if (fabsf(cmd) < deadband) return 0;
-            float mag = pwmBase + fabsf(cmd);
+            float mag = pwmBase + chOff + fabsf(cmd);
             if (mag > 255.0f) mag = 255.0f;
             return (cmd > 0.0f) ? (int16_t)mag : -(int16_t)mag;
         };
 
-        setRaw(applyComp(leftCmd), applyComp(rightCmd));
+        setRaw(applyComp(leftCmd, leftOff), applyComp(rightCmd, rightOff));
     }
 
     void stop() {

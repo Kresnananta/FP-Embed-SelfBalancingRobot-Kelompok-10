@@ -43,6 +43,7 @@ struct TuningParams {
     float kd          = DEFAULT_KD;
     float pwmBase     = DEFAULT_PWM_BASE;
     float kt          = DEFAULT_KT;
+    float motorTrim   = DEFAULT_MOTOR_TRIM;
 };
 
 struct RemoteState {
@@ -74,13 +75,17 @@ uint32_t lastLoopUs  = 0;
 uint32_t loopCounter = 0;
 
 float integralTerm   = 0.0f;
-float prevError      = 0.0f;
 float filteredDeriv  = 0.0f;
 float targetAdd      = 0.0f;  // Auto-trim offset dari torque feedback Kt
-float pwmLp          = 0.0f;  // Low-pass filter output PID untuk peredam kecepatan (anti maju-mundur)
+float pwmLp          = 0.0f;  // Estimasi kecepatan roda (LPF cepat 100 ms pada pidOut)
 float driveTilt      = 0.0f;  // Target sudut miring hasil ramping joystick
 int32_t pwmSum       = 0;
 int     torqCounter  = 0;
+bool    fallenLatch  = false; // Terkunci saat jatuh > 38° hingga ditegakkan < ±6° selama 0.4 s
+uint16_t recoverHold = 0;
+bool    wasStanding  = false;
+uint8_t imuFailCount = 0;
+uint8_t imuZeroCount = 0;
 constexpr int LOOP_TORQ_INTERVAL = 20; // Update auto-trim setiap 20 loop (40 ms)
 
 // ============================================================================
@@ -95,6 +100,7 @@ void loadParamsFromFlash() {
     gParams.kd          = prefs.getFloat("kd",     DEFAULT_KD);
     gParams.pwmBase     = prefs.getFloat("pbase",  DEFAULT_PWM_BASE);
     gParams.kt          = prefs.getFloat("kt",     DEFAULT_KT);
+    gParams.motorTrim   = prefs.getFloat("mtrim",  DEFAULT_MOTOR_TRIM);
     portEXIT_CRITICAL(&sharedMux);
     prefs.end();
 }
@@ -112,6 +118,7 @@ void saveParamsToFlash() {
     prefs.putFloat("kd",     p.kd);
     prefs.putFloat("pbase",  p.pwmBase);
     prefs.putFloat("kt",     p.kt);
+    prefs.putFloat("mtrim",  p.motorTrim);
     prefs.end();
     Serial.println("[FLASH] Parameter PID tersimpan ke NVS!");
 }
@@ -132,9 +139,9 @@ void sendParamsToClient(uint8_t clientNum) {
     p = gParams;
     portEXIT_CRITICAL(&sharedMux);
 
-    char msg[96];
-    snprintf(msg, sizeof(msg), "C,%.2f,%.2f,%.1f,%.3f,%.0f,%.1f",
-             p.targetAngle, p.kp, p.ki, p.kd, p.pwmBase, p.kt);
+    char msg[112];
+    snprintf(msg, sizeof(msg), "C,%.2f,%.2f,%.1f,%.3f,%.0f,%.1f,%.1f",
+             p.targetAngle, p.kp, p.ki, p.kd, p.pwmBase, p.kt, p.motorTrim);
     wsServer.sendTXT(clientNum, msg);
 }
 
@@ -166,11 +173,16 @@ void onWebSocketEvent(uint8_t num, WStype_t type, uint8_t *payload, size_t lengt
             portEXIT_CRITICAL(&sharedMux);
         }
     } else if (cmd == 'P') {
-        // Format: P,<target>,<kp>,<ki>,<kd>,<pwmBase>,<kt>
+        // Format: P,<target>,<kp>,<ki>,<kd>,<pwmBase>,<kt>[,<motorTrim>]
         TuningParams p;
-        if (sscanf((const char*)payload, "P,%f,%f,%f,%f,%f,%f",
-                   &p.targetAngle, &p.kp, &p.ki, &p.kd, &p.pwmBase, &p.kt) == 6) {
-            p.pwmBase = constrain(p.pwmBase, 0.0f, 150.0f);
+        portENTER_CRITICAL(&sharedMux);
+        p = gParams;
+        portEXIT_CRITICAL(&sharedMux);
+        int n = sscanf((const char*)payload, "P,%f,%f,%f,%f,%f,%f,%f",
+                       &p.targetAngle, &p.kp, &p.ki, &p.kd, &p.pwmBase, &p.kt, &p.motorTrim);
+        if (n >= 6) {
+            p.pwmBase   = constrain(p.pwmBase, 0.0f, 150.0f);
+            p.motorTrim = constrain(p.motorTrim, -40.0f, 40.0f);
             portENTER_CRITICAL(&sharedMux);
             gParams = p;
             portEXIT_CRITICAL(&sharedMux);
@@ -314,9 +326,32 @@ void loop() {
     }
     loopCounter++;
 
-    // 2. Akuisisi & Sensor Fusion IMU (Madgwick AHRS)
+    // 2. Akuisisi & Sensor Fusion IMU (Madgwick AHRS) + Auto-Recovery jika I2C/MPU terganggu benturan
     ImuData d;
-    if (!imu.readScaled(d)) return;
+    if (!imu.readScaled(d)) {
+        if (++imuFailCount >= 10) {
+            motors.stop();
+            fallenLatch = true;
+            recoverHold = 0;
+            imu.reconfigure();
+            imuFailCount = 0;
+        }
+        return;
+    }
+    imuFailCount = 0;
+
+    // Jika MPU sempat reset ke mode SLEEP akibat guncangan jatuh, accel terbaca (0,0,0) -> bangunkan ulang!
+    if (d.ax == 0.0f && d.ay == 0.0f && d.az == 0.0f) {
+        if (++imuZeroCount >= 25) {
+            motors.stop();
+            fallenLatch = true;
+            recoverHold = 0;
+            imu.reconfigure();
+            imuZeroCount = 0;
+        }
+        return;
+    }
+    imuZeroCount = 0;
 
     ahrs.updateIMU(d.gx, d.gy, d.gz, d.ax, d.ay, d.az);
     float rawAngle = USE_PITCH_AXIS
@@ -324,6 +359,7 @@ void loop() {
         : atan2f(d.ay, d.az) * MadgwickAHRS::RAD2DEG;
     float angle = (USE_PITCH_AXIS ? ahrs.getPitch() : ahrs.getRoll()) * ANGLE_SIGN;
     rawAngle *= ANGLE_SIGN;
+    float gyroRate = (USE_PITCH_AXIS ? d.gy : d.gx) * ANGLE_SIGN;
 
     // 3. Ambil snapshot parameter & perintah remote secara thread-safe
     TuningParams p;
@@ -335,8 +371,11 @@ void loop() {
 
     // Failsafe Watchdog Remote: jika koneksi HP putus > REMOTE_TIMEOUT_MS, hentikan gerak
     bool remoteActive = (millis() - r.lastCommandMs) <= REMOTE_TIMEOUT_MS;
-    float cmdThrottle = remoteActive ? r.throttle : 0.0f;
-    float cmdSteer    = remoteActive ? r.steer    : 0.0f;
+    float rawThrottle = remoteActive ? r.throttle : 0.0f;
+    float rawSteer    = remoteActive ? r.steer    : 0.0f;
+    // Kurva halus (50% linear + 50% kubik) agar kontrol kecepatan rendah di joystick sangat presisi
+    float cmdThrottle = 0.5f * rawThrottle + 0.5f * rawThrottle * rawThrottle * rawThrottle;
+    float cmdSteer    = 0.5f * rawSteer    + 0.5f * rawSteer    * rawSteer    * rawSteer;
 
     // 4. Ramping Target Sudut untuk Maju/Mundur Halus (Anti-Jungkir)
     float desiredDriveTilt = cmdThrottle * MAX_DRIVE_ANGLE_DEG;
@@ -346,29 +385,49 @@ void loop() {
         driveTilt = max(driveTilt - DRIVE_RAMP_PER_LOOP, desiredDriveTilt);
     }
 
-    // 5. Auto-Trim Torque Feedback (Adaptasi robbit-esp agar tidak kabur saat diam)
-    bool isDriving = fabsf(cmdThrottle) > 0.08f;
-    if (!isDriving) {
+    // 5. Safety Cutoff + Hysteresis Re-Stand + Fast Madgwick Re-Align Saat Jatuh
+    float tiltFromZero = fabsf(angle - p.targetAngle);
+    if (tiltFromZero > STOP_ANGLE_DEG) {
+        fallenLatch = true;
+        recoverHold = 0;
+    } else if (fallenLatch) {
+        if (tiltFromZero < RECOVER_ANGLE_DEG && fabsf(gyroRate) < 30.0f) {
+            if (++recoverHold >= RECOVER_HOLD_LOOPS) {
+                fallenLatch = false;
+                recoverHold = 0;
+            }
+        } else {
+            recoverHold = 0;
+        }
+    }
+
+    // Saat jatuh (motor mati), naikkan gain Madgwick (3.5) agar sudut langsung pulih cepat
+    // walau sempat terbentur keras; haluskan ke 0.6 menjelang aktif, lalu 0.1 saat berdiri!
+    if (fallenLatch) {
+        ahrs.setGain((recoverHold >= 100) ? 0.6f : 3.5f);
+    } else {
+        ahrs.setGain(0.1f);
+    }
+
+    bool standing = (loopCounter >= STARTUP_SETTLE_LOOPS) && !fallenLatch;
+
+    // 6. Auto-Trim Torque Feedback (hanya aktif saat berdiri diam & dekat tegak < 10 deg)
+    bool isDriving = fabsf(rawThrottle) > 0.08f;
+    if (standing && !isDriving && tiltFromZero < 10.0f) {
         torqCounter++;
         if (torqCounter >= LOOP_TORQ_INTERVAL) {
             float candidate = targetAdd - p.kt * (float)pwmSum * 0.000001f;
-            targetAdd = constrain(candidate, -6.0f, 6.0f);
+            targetAdd = constrain(candidate, -3.0f, 3.0f);
             pwmSum = 0;
             torqCounter = 0;
         }
     } else {
-        // Saat sedang dikemudikan maju/mundur, bekukan akumulasi auto-trim
         pwmSum = 0;
         torqCounter = 0;
     }
 
-    // Peredam kecepatan proporsional dari rata-rata PWM (PI auto-trim tanpa encoder)
     float velDamp   = constrain(-PWM_DAMP_GAIN * pwmLp, -PWM_DAMP_MAX_DEG, PWM_DAMP_MAX_DEG);
     float targetRef = p.targetAngle + targetAdd + velDamp + driveTilt;
-
-    // 6. Safety Cutoff (Saat Startup Settle atau Robot Jatuh)
-    bool isFallen = fabsf(angle - p.targetAngle) > STOP_ANGLE_DEG;
-    bool standing = (loopCounter >= STARTUP_SETTLE_LOOPS) && !isFallen;
 
     float leftCmd  = 0.0f;
     float rightCmd = 0.0f;
@@ -376,38 +435,52 @@ void loop() {
     if (!standing) {
         motors.stop();
         integralTerm  = 0.0f;
-        prevError     = 0.0f;
         filteredDeriv = 0.0f;
         targetAdd     = 0.0f;
         pwmLp         = 0.0f;
         driveTilt     = 0.0f;
         pwmSum        = 0;
         torqCounter   = 0;
+        wasStanding   = false;
     } else {
-        // 7. Perhitungan PID (error > 0 saat condong depan -> roda dorong maju)
+        // Saat baru bangun dari FALL/startup, pastikan seluruh state bersih (zero derivative kick!)
+        if (!wasStanding) {
+            integralTerm  = 0.0f;
+            filteredDeriv = 0.0f;
+            targetAdd     = 0.0f;
+            pwmLp         = 0.0f;
+            driveTilt     = 0.0f;
+            pwmSum        = 0;
+            torqCounter   = 0;
+            wasStanding   = true;
+        }
+
+        // 7. Perhitungan PID (D-term langsung dari hardware gyro MPU-6050 -> zero lag, anti-ayun!)
         constexpr float dt = 1.0f / LOOP_HZ;
         float error = angle - targetRef;
 
-        integralTerm += error * dt;
-        integralTerm = constrain(integralTerm, -INTEGRAL_MAX, INTEGRAL_MAX);
+        if (p.ki <= 0.0f) {
+            integralTerm = 0.0f;
+        } else {
+            integralTerm += p.ki * error * dt;
+            integralTerm = constrain(integralTerm, -INTEGRAL_MAX, INTEGRAL_MAX);
+        }
 
-        float rawDeriv = (error - prevError) / dt;
-        filteredDeriv  = D_FILTER_ALPHA * filteredDeriv + (1.0f - D_FILTER_ALPHA) * rawDeriv;
-        prevError      = error;
+        filteredDeriv = D_FILTER_ALPHA * filteredDeriv + (1.0f - D_FILTER_ALPHA) * gyroRate;
 
-        float pidOut = p.kp * error + p.ki * integralTerm + p.kd * filteredDeriv;
+        float pidOut = p.kp * error + integralTerm + p.kd * filteredDeriv;
         pidOut = constrain(pidOut, -DEFAULT_VMAX, DEFAULT_VMAX);
 
-        // Akumulasi torsi rata-rata (Kt) & update filter kecepatan PWM (velDamp)
+        // Akumulasi torsi rata-rata (Kt) + LPF kecepatan virtual (velDamp anti-ayun & pembatas kecepatan)
         pwmSum += (int32_t)pidOut;
         pwmLp   = PWM_DAMP_ALPHA * pwmLp + (1.0f - PWM_DAMP_ALPHA) * pidOut;
 
-        // 8. Differential Mixing (Maju/Mundur + Belok Kiri/Kanan untuk Slalom S)
+        // 8. Differential Mixing (Maju/Mundur + Belok Kiri/Kanan halus untuk Slalom S)
         float steerOut = cmdSteer * MAX_STEER_PWM;
         leftCmd  = pidOut + steerOut;
         rightCmd = pidOut - steerOut;
 
-        motors.setBalanced(leftCmd, rightCmd, p.pwmBase, DEADBAND_OUT);
+        motors.setBalanced(leftCmd, rightCmd, p.pwmBase, p.motorTrim, DEADBAND_OUT);
     }
 
     // 9. Update Snapshot Telemetri untuk Core 0
