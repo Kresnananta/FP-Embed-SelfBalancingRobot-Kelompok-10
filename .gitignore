@@ -5,3 +5,6 @@
 .vscode/ipch
 *.docx
 ~$*
+__pycache__/
+*.pyc
+*.zip
