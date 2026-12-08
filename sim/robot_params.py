@@ -55,25 +55,29 @@ class ControllerParams:
     loop_hz: float = 500.0
     startup_settle_loops: int = 500
     stop_angle_deg: float = 38.0
+    recover_angle_deg: float = 6.0
+    recover_hold_loops: int = 200
 
     target_angle: float = 0.0
-    kp: float = 16.0
-    ki: float = 85.0
-    kd: float = 0.80
-    pwm_base: float = 30.0
-    vmax: float = 185.0
-    kt: float = 12.0
-    pwm_damp_alpha: float = 0.995
-    pwm_damp_gain: float = 0.020
-    pwm_damp_max_deg: float = 2.5
+    kp: float = 15.0
+    ki: float = 50.0
+    kd: float = 0.65
+    pwm_base: float = 24.0
+    vmax: float = 175.0
+    kt: float = 8.0
+    motor_trim: float = 0.0      # Firmware config.h = 15.0 (real L=70/R=50); sim uses 0.0 for symmetric virtual motors
 
-    integral_max: float = 120.0
-    deadband_out: float = 2.5
-    d_filter_alpha: float = 0.70
+    pwm_damp_alpha: float = 0.980
+    pwm_damp_gain: float = 0.030
+    pwm_damp_max_deg: float = 3.0
 
-    max_drive_angle_deg: float = 3.2
-    drive_ramp_per_loop: float = 0.015
-    max_steer_pwm: float = 50.0
+    integral_max: float = 90.0
+    deadband_out: float = 3.0
+    d_filter_alpha: float = 0.50
+
+    max_drive_angle_deg: float = 1.8
+    drive_ramp_per_loop: float = 0.008
+    max_steer_pwm: float = 35.0
     loop_torq_interval: int = 20
     madgwick_gain: float = 0.10
     invert_left: bool = False

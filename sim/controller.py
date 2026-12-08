@@ -113,13 +113,15 @@ class BalanceController:
         self.ahrs.set_gain(self.p.madgwick_gain)
         self.loop_counter = self.p.startup_settle_loops if skip_settle else 0
         self.integral_term = 0.0
-        self.prev_error = 0.0
         self.filtered_deriv = 0.0
         self.target_add = 0.0
         self.pwm_lp = 0.0
         self.drive_tilt = 0.0
         self.pwm_sum = 0
         self.torq_counter = 0
+        self.fallen_latch = abs(init_pitch_deg - self.p.target_angle) > self.p.stop_angle_deg
+        self.recover_hold = 0
+        self.was_standing = not self.fallen_latch
 
         self.last_raw_angle = init_pitch_deg
         self.last_angle = init_pitch_deg
@@ -127,13 +129,13 @@ class BalanceController:
         self.last_pid_out = 0.0
         self.last_pwm_L = 0
         self.last_pwm_R = 0
-        self.standing = True
+        self.standing = not self.fallen_latch
 
     @staticmethod
-    def _tb6612_comp(cmd: float, pwm_base: float, deadband: float) -> int:
+    def _tb6612_comp(cmd: float, pwm_base: float, ch_off: float, deadband: float) -> int:
         if abs(cmd) < deadband:
             return 0
-        mag = min(255.0, pwm_base + abs(cmd))
+        mag = min(255.0, pwm_base + ch_off + abs(cmd))
         return int(mag) if cmd > 0.0 else -int(mag)
 
     def step(self, imu_tuple, cmd_throttle: float = 0.0, cmd_steer: float = 0.0):
@@ -145,26 +147,48 @@ class BalanceController:
         self.loop_counter += 1
         gx, gy, gz, ax, ay, az = imu_tuple
 
-        self.ahrs.set_gain(p.madgwick_gain)
         self.ahrs.update_imu(gx, gy, gz, ax, ay, az)
         raw_angle = math.atan2(-ax, math.sqrt(ay * ay + az * az)) * MadgwickAHRS.RAD2DEG * p.angle_sign
         angle = self.ahrs.get_pitch() * p.angle_sign
+        gyro_rate = gy * p.angle_sign
 
-        cmd_throttle = max(-1.0, min(1.0, cmd_throttle))
-        cmd_steer = max(-1.0, min(1.0, cmd_steer))
+        raw_throttle = max(-1.0, min(1.0, cmd_throttle))
+        raw_steer = max(-1.0, min(1.0, cmd_steer))
+        shaped_throttle = 0.5 * raw_throttle + 0.5 * (raw_throttle ** 3)
+        shaped_steer = 0.5 * raw_steer + 0.5 * (raw_steer ** 3)
 
-        desired_tilt = cmd_throttle * p.max_drive_angle_deg
+        desired_tilt = shaped_throttle * p.max_drive_angle_deg
         if self.drive_tilt < desired_tilt:
             self.drive_tilt = min(self.drive_tilt + p.drive_ramp_per_loop, desired_tilt)
         elif self.drive_tilt > desired_tilt:
             self.drive_tilt = max(self.drive_tilt - p.drive_ramp_per_loop, desired_tilt)
 
-        is_driving = abs(cmd_throttle) > 0.08
-        if not is_driving:
+        tilt_from_zero = abs(angle - p.target_angle)
+        if tilt_from_zero > p.stop_angle_deg:
+            self.fallen_latch = True
+            self.recover_hold = 0
+        elif self.fallen_latch:
+            if tilt_from_zero < p.recover_angle_deg and abs(gyro_rate) < 30.0:
+                self.recover_hold += 1
+                if self.recover_hold >= p.recover_hold_loops:
+                    self.fallen_latch = False
+                    self.recover_hold = 0
+            else:
+                self.recover_hold = 0
+
+        if self.fallen_latch:
+            self.ahrs.set_gain(0.6 if self.recover_hold >= 100 else 3.5)
+        else:
+            self.ahrs.set_gain(p.madgwick_gain)
+
+        standing = (self.loop_counter >= p.startup_settle_loops) and (not self.fallen_latch)
+
+        is_driving = abs(raw_throttle) > 0.08
+        if standing and (not is_driving) and tilt_from_zero < 10.0:
             self.torq_counter += 1
             if self.torq_counter >= p.loop_torq_interval:
                 candidate = self.target_add - p.kt * float(self.pwm_sum) * 1e-6
-                self.target_add = max(-6.0, min(6.0, candidate))
+                self.target_add = max(-3.0, min(3.0, candidate))
                 self.pwm_sum = 0
                 self.torq_counter = 0
         else:
@@ -174,44 +198,55 @@ class BalanceController:
         vel_damp = max(-p.pwm_damp_max_deg, min(p.pwm_damp_max_deg, -p.pwm_damp_gain * self.pwm_lp))
         target_ref = p.target_angle + self.target_add + vel_damp + self.drive_tilt
 
-        is_fallen = abs(angle - p.target_angle) > p.stop_angle_deg
-        standing = (self.loop_counter >= p.startup_settle_loops) and (not is_fallen)
-
         if not standing:
             self.integral_term = 0.0
-            self.prev_error = 0.0
             self.filtered_deriv = 0.0
             self.target_add = 0.0
             self.pwm_lp = 0.0
             self.drive_tilt = 0.0
             self.pwm_sum = 0
             self.torq_counter = 0
+            self.was_standing = False
             pwm_L = 0
             pwm_R = 0
             pid_out = 0.0
         else:
+            if not self.was_standing:
+                self.integral_term = 0.0
+                self.filtered_deriv = 0.0
+                self.target_add = 0.0
+                self.pwm_lp = 0.0
+                self.drive_tilt = 0.0
+                self.pwm_sum = 0
+                self.torq_counter = 0
+                self.was_standing = True
+
             dt = 1.0 / p.loop_hz
             error = angle - target_ref
 
-            self.integral_term += error * dt
-            self.integral_term = max(-p.integral_max, min(p.integral_max, self.integral_term))
+            if p.ki <= 0.0:
+                self.integral_term = 0.0
+            else:
+                self.integral_term += p.ki * error * dt
+                self.integral_term = max(-p.integral_max, min(p.integral_max, self.integral_term))
 
-            raw_deriv = (error - self.prev_error) / dt
-            self.filtered_deriv = p.d_filter_alpha * self.filtered_deriv + (1.0 - p.d_filter_alpha) * raw_deriv
-            self.prev_error = error
+            self.filtered_deriv = p.d_filter_alpha * self.filtered_deriv + (1.0 - p.d_filter_alpha) * gyro_rate
 
-            pid_out = p.kp * error + p.ki * self.integral_term + p.kd * self.filtered_deriv
+            pid_out = p.kp * error + self.integral_term + p.kd * self.filtered_deriv
             pid_out = max(-p.vmax, min(p.vmax, pid_out))
 
             self.pwm_sum += int(pid_out)
             self.pwm_lp = p.pwm_damp_alpha * self.pwm_lp + (1.0 - p.pwm_damp_alpha) * pid_out
 
-            steer_out = cmd_steer * p.max_steer_pwm
+            steer_out = shaped_steer * p.max_steer_pwm
             left_cmd = pid_out + steer_out
             right_cmd = pid_out - steer_out
 
-            pwm_L = self._tb6612_comp(left_cmd, p.pwm_base, p.deadband_out)
-            pwm_R = self._tb6612_comp(right_cmd, p.pwm_base, p.deadband_out)
+            left_off = p.motor_trim if p.motor_trim > 0.0 else 0.0
+            right_off = -p.motor_trim if p.motor_trim < 0.0 else 0.0
+
+            pwm_L = self._tb6612_comp(left_cmd, p.pwm_base, left_off, p.deadband_out)
+            pwm_R = self._tb6612_comp(right_cmd, p.pwm_base, right_off, p.deadband_out)
 
             if p.invert_left:
                 pwm_L = -pwm_L

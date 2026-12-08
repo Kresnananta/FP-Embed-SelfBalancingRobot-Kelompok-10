@@ -45,12 +45,12 @@ ALLOWED_STLS = {
 
 PRESETS = {
     "config_h": {
-        "kp": 16.0, "ki": 85.0, "kd": 0.80, "kt": 12.0,
-        "pwm_base": 30.0, "target_angle": 0.0, "vmax": 185.0,
+        "kp": 15.0, "ki": 50.0, "kd": 0.65, "kt": 8.0,
+        "pwm_base": 24.0, "target_angle": 0.0, "vmax": 175.0,
     },
     "recommended": {
-        "kp": 20.0, "ki": 110.0, "kd": 0.70, "kt": 12.0,
-        "pwm_base": 28.0, "target_angle": 0.0, "vmax": 185.0,
+        "kp": 16.0, "ki": 60.0, "kd": 0.70, "kt": 8.0,
+        "pwm_base": 26.0, "target_angle": 0.0, "vmax": 175.0,
     },
 }
 
