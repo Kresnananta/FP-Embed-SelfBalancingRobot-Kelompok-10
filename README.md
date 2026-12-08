@@ -94,7 +94,7 @@ flowchart LR
   - *Anti-windup* pada komponen Integral (`INTEGRAL_MAX`).
   - *Low-pass filter* pada komponen Derivative (`D_FILTER_ALPHA`) untuk meredam jitter pada motor TT.
   - Kompensasi *deadzone* motor (`pwm_base`) untuk mengatasi gesekan awal gearbox TT kuning dan efisiensi driver MOSFET TB6612FNG (PWM 10 kHz).
-  - *Auto-trim torque feedback* (`Kt`) untuk mencegah robot meluncur perlahan saat diam tanpa encoder.
+  - *Auto-trim torque feedback* (`Kt`) & *PWM velocity damping* (`PWM_DAMP_GAIN`) untuk mencegah robot meluncur perlahan saat diam tanpa encoder.
   - *Ramping* target kemiringan (`DRIVE_RAMP_PER_LOOP`) & *differential steering* agar belok di tikungan S tetap stabil.
   - *Safety cutoff* (`|sudut| > 38°`) dan *failsafe watchdog* remote (`450 ms`).
 
@@ -138,7 +138,12 @@ flowchart LR
 
 ---
 
-## Panduan Cepat Build & Upload (PlatformIO)
-1. **Tahap 1 — Uji IMU (`test/test_imu`):** Buka `platformio.ini`, aktifkan `src_dir = test/test_imu`, upload, lalu buka Serial Monitor/Plotter (115200 baud). Pastikan sudut bernilai **positif saat robot condong ke depan** (jika terbalik, ubah `USE_PITCH_AXIS` / `ANGLE_SIGN` di `include/config.h`).
-2. **Tahap 2 — Uji Motor & Deadzone (`test/test_motor`):** Pastikan `STBY` TB6612FNG terhubung ke `3V3` (dan `J_ML`/`J_MR` terpasang), aktifkan `src_dir = test/test_motor`, upload, kirim `f` untuk cek arah maju dan `d` untuk mencari nilai `pwm_base`.
-3. **Tahap 3 — Balancing & Remote HP (`src`):** Aktifkan `src_dir = src`, upload. Hubungkan HP ke WiFi **`SBR-Kelompok`** (password: `12345678`), buka browser ke **`http://192.168.4.1`** untuk mengontrol joystick dan melakukan *live tuning* PID (klik **Save Flash** untuk menyimpan permanen).
+## Panduan Cepat Build, Upload & Simulasi 3D (Git Bash / `Makefile`)
+1. **Simulasi 3D Digital Twin (`sim/`):**
+   - Jalankan `make sim` (buka `http://127.0.0.1:8765`) untuk menguji keseimbangan, *backlash*, dorongan (*push*), dan latihan slalom lintasan Bunker Challenge secara virtual, atau `make bench` untuk mengekspor grafik analisis ke `sim/output/`.
+2. **Tahap 1 — Uji IMU (`test/test_imu`):**
+   - Jalankan `make upload-imu` lalu `make monitor` (115200 baud). Pastikan sudut bernilai **positif saat robot condong ke depan** (jika terbalik, ubah `USE_PITCH_AXIS` / `ANGLE_SIGN` di `include/config.h`).
+3. **Tahap 2 — Uji Motor & Deadzone (`test/test_motor`):**
+   - Pastikan `STBY` TB6612FNG terhubung ke `3V3` (dan `J_ML`/`J_MR` terpasang), jalankan `make upload-motor` lalu `make monitor`. Kirim `f` untuk cek arah maju dan `d` untuk mencari nilai `pwm_base`.
+4. **Tahap 3 — Balancing & Remote HP (`src`):**
+   - Jalankan `make upload-main`. Hubungkan HP ke WiFi **`SBR-Kelompok`** (password: `12345678`), buka browser ke **`http://192.168.4.1`** untuk mengontrol joystick dan melakukan *live tuning* PID (klik **Save Flash** untuk menyimpan permanen).
