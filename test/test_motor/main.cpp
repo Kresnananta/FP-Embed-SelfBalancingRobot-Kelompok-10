@@ -1,42 +1,42 @@
 /*
- * TEST 2: Pengujian Arah Putar Motor L298N & Pencarian Deadzone (pwm_base)
- * =========================================================================
+ * TEST 2: Pengujian Arah Putar Motor TB6612FNG & Pencarian Deadzone (pwm_base)
+ * ============================================================================
  * Cara pakai di PlatformIO:
- * 1. Pastikan JUMPER ENA dan ENB pada L298N sudah DICABUT!
+ * 1. Pastikan pin STBY & VCC pada TB6612FNG sudah tersambung ke 3V3 di PCB!
  * 2. Angkat roda robot agar tidak menyentuh lantai.
  * 3. Aktifkan `src_dir = test/test_motor` di platformio.ini lalu upload.
  * 4. Buka Serial Monitor (115200 baud) dan kirim perintah:
- *    - 'f' : Maju (PWM 120) -> cek kedua roda berputar ke DEPAN
- *    - 'b' : Mundur (PWM -120) -> cek kedua roda berputar ke BELAKANG
- *    - 'l' : Hanya motor KIRI maju (PWM 120)
- *    - 'r' : Hanya motor KANAN maju (PWM 120)
- *    - 'd' : Sweep PWM perlahan 20..120 untuk mencari DEADZONE (nilai awal pwm_base)
+ *    - 'f' : Maju (PWM 110) -> cek kedua roda berputar ke DEPAN
+ *    - 'b' : Mundur (PWM -110) -> cek kedua roda berputar ke BELAKANG
+ *    - 'l' : Hanya motor KIRI maju (PWM 110)
+ *    - 'r' : Hanya motor KANAN maju (PWM 110)
+ *    - 'd' : Sweep PWM perlahan 10..90 untuk mencari DEADZONE (nilai awal pwm_base)
  *    - 's' : Stop kedua motor
- *    - angka (misal "65" atau "-65"): Uji PWM tertentu pada kedua motor
+ *    - angka (misal "40" atau "-40"): Uji PWM tertentu pada kedua motor
  */
 
 #include <Arduino.h>
 #include "config.h"
-#include "l298n_driver.h"
+#include "tb6612_driver.h"
 
-L298NDriver motors;
+Tb6612Driver motors;
 
 void printMenu() {
-    Serial.println("\n=== TEST MOTOR L298N & DEADZONE FINDER ===");
+    Serial.println("\n=== TEST MOTOR TB6612FNG & DEADZONE FINDER ===");
     Serial.println("Perintah Serial Monitor:");
-    Serial.println("  f      : Kedua motor MAJU (PWM +120)");
-    Serial.println("  b      : Kedua motor MUNDUR (PWM -120)");
-    Serial.println("  l      : Hanya motor KIRI maju (+120)");
-    Serial.println("  r      : Hanya motor KANAN maju (+120)");
-    Serial.println("  d      : Sweep PWM 20 -> 120 (cari nilai pwm_base saat roda mulai berputar)");
+    Serial.println("  f      : Kedua motor MAJU (PWM +110)");
+    Serial.println("  b      : Kedua motor MUNDUR (PWM -110)");
+    Serial.println("  l      : Hanya motor KIRI maju (+110)");
+    Serial.println("  r      : Hanya motor KANAN maju (+110)");
+    Serial.println("  d      : Sweep PWM 10 -> 90 (cari nilai pwm_base saat roda mulai berputar)");
     Serial.println("  s      : STOP");
-    Serial.println("  <num>  : Uji PWM manual (-255..255), contoh: 60");
+    Serial.println("  <num>  : Uji PWM manual (-255..255), contoh: 40");
     Serial.println("Catatan: Jika salah satu roda terbalik, ubah INVERT_LEFT_MOTOR / INVERT_RIGHT_MOTOR di include/config.h\n");
 }
 
 void runDeadzoneSweep() {
-    Serial.println("[SWEEP] Mulai sweep PWM 20 -> 120. Catat angka PWM saat KEDUA roda mulai berputar mulus!");
-    for (int pwm = 20; pwm <= 120; pwm += 5) {
+    Serial.println("[SWEEP] Mulai sweep PWM 10 -> 90. Catat angka PWM saat KEDUA roda mulai berputar mulus!");
+    for (int pwm = 10; pwm <= 90; pwm += 5) {
         Serial.printf("  Testing PWM = %d\n", pwm);
         motors.setRaw(pwm, pwm);
         delay(600);

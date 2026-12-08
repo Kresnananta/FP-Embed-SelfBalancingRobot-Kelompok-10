@@ -4,7 +4,7 @@
  * Arsitektur:
  * - Diadaptasi dari archlab-sciencetokyo/robbit_project (Madgwick AHRS + 500 Hz
  *   PID + kompensasi deadzone `pwm_base` + auto-trim torque feedback `Kt`)
- * - Diupgrade untuk 2 Motor DC Differential (L298N) & Remote Joystick HP via
+ * - Diupgrade untuk 2 Motor DC Differential (TB6612FNG) & Remote Joystick HP via
  *   WiFi SoftAP + WebSocket + penyimpanan NVS Flash.
  *
  * Pembagian Dual-Core FreeRTOS (Modul 4):
@@ -21,7 +21,7 @@
 #include "config.h"
 #include "mpu6050_driver.h"
 #include "madgwick.h"
-#include "l298n_driver.h"
+#include "tb6612_driver.h"
 #include "web_ui.h"
 
 // ============================================================================
@@ -29,7 +29,7 @@
 // ============================================================================
 Mpu6050Driver imu(MPU6050_ADDR);
 MadgwickAHRS  ahrs;
-L298NDriver   motors;
+Tb6612Driver  motors;
 WebServer     httpServer(80);
 WebSocketsServer wsServer(81);
 Preferences   prefs;
@@ -77,6 +77,7 @@ float integralTerm   = 0.0f;
 float prevError      = 0.0f;
 float filteredDeriv  = 0.0f;
 float targetAdd      = 0.0f;  // Auto-trim offset dari torque feedback Kt
+float pwmLp          = 0.0f;  // Low-pass filter output PID untuk peredam kecepatan (anti maju-mundur)
 float driveTilt      = 0.0f;  // Target sudut miring hasil ramping joystick
 int32_t pwmSum       = 0;
 int     torqCounter  = 0;
@@ -361,7 +362,9 @@ void loop() {
         torqCounter = 0;
     }
 
-    float targetRef = p.targetAngle + targetAdd + driveTilt;
+    // Peredam kecepatan proporsional dari rata-rata PWM (PI auto-trim tanpa encoder)
+    float velDamp   = constrain(-PWM_DAMP_GAIN * pwmLp, -PWM_DAMP_MAX_DEG, PWM_DAMP_MAX_DEG);
+    float targetRef = p.targetAngle + targetAdd + velDamp + driveTilt;
 
     // 6. Safety Cutoff (Saat Startup Settle atau Robot Jatuh)
     bool isFallen = fabsf(angle - p.targetAngle) > STOP_ANGLE_DEG;
@@ -376,6 +379,7 @@ void loop() {
         prevError     = 0.0f;
         filteredDeriv = 0.0f;
         targetAdd     = 0.0f;
+        pwmLp         = 0.0f;
         driveTilt     = 0.0f;
         pwmSum        = 0;
         torqCounter   = 0;
@@ -394,8 +398,9 @@ void loop() {
         float pidOut = p.kp * error + p.ki * integralTerm + p.kd * filteredDeriv;
         pidOut = constrain(pidOut, -DEFAULT_VMAX, DEFAULT_VMAX);
 
-        // Akumulasi torsi rata-rata untuk auto-trim Kt
+        // Akumulasi torsi rata-rata (Kt) & update filter kecepatan PWM (velDamp)
         pwmSum += (int32_t)pidOut;
+        pwmLp   = PWM_DAMP_ALPHA * pwmLp + (1.0f - PWM_DAMP_ALPHA) * pidOut;
 
         // 8. Differential Mixing (Maju/Mundur + Belok Kiri/Kanan untuk Slalom S)
         float steerOut = cmdSteer * MAX_STEER_PWM;
@@ -416,15 +421,9 @@ void loop() {
         portEXIT_CRITICAL(&sharedMux);
     }
 
-    // 10. Output Serial Plotter 50 Hz (untuk grafik laporan `assets/`)
+    // 10. Output Teleplot 50 Hz (untuk grafik laporan `assets/`)
     if (loopCounter % 10 == 0) {
-        Serial.print("Raw:");
-        Serial.print(rawAngle, 2);
-        Serial.print(",Angle:");
-        Serial.print(angle, 2);
-        Serial.print(",Target:");
-        Serial.print(targetRef, 2);
-        Serial.print(",Out:");
-        Serial.println((leftCmd + rightCmd) * 0.5f, 1);
+        Serial.printf(">Raw:%.2f\n>Angle:%.2f\n>Target:%.2f\n>Out:%.1f\n",
+                      rawAngle, angle, targetRef, (leftCmd + rightCmd) * 0.5f);
     }
 }

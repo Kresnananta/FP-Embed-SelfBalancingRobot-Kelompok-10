@@ -92,11 +92,8 @@ void loop() {
     rawAngle      *= ANGLE_SIGN;
     filteredAngle *= ANGLE_SIGN;
 
-    // Cetak pada 50 Hz (setiap 10 iterasi) agar Serial Plotter lancar
+    // Cetak pada 50 Hz (setiap 10 iterasi) dalam format Teleplot
     if (loopCount % 10 == 0) {
-        Serial.print("Raw:");
-        Serial.print(rawAngle, 2);
-        Serial.print(",Filtered:");
-        Serial.println(filteredAngle, 2);
+        Serial.printf(">Raw:%.2f\n>Filtered:%.2f\n", rawAngle, filteredAngle);
     }
 }
