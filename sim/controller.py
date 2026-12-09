@@ -116,7 +116,8 @@ class BalanceController:
         self.filtered_deriv = 0.0
         self.target_add = 0.0
         self.pwm_lp = 0.0
-        self.drive_tilt = 0.0
+        self.drive_pwm_target = 0.0
+        self.steer_ramp = 0.0
         self.pwm_sum = 0
         self.torq_counter = 0
         self.fallen_latch = abs(init_pitch_deg - self.p.target_angle) > self.p.stop_angle_deg
@@ -154,14 +155,23 @@ class BalanceController:
 
         raw_throttle = max(-1.0, min(1.0, cmd_throttle))
         raw_steer = max(-1.0, min(1.0, cmd_steer))
-        shaped_throttle = 0.5 * raw_throttle + 0.5 * (raw_throttle ** 3)
-        shaped_steer = 0.5 * raw_steer + 0.5 * (raw_steer ** 3)
+        shaped_throttle = 0.7 * raw_throttle + 0.3 * (raw_throttle ** 3)
+        shaped_steer = 0.7 * raw_steer + 0.3 * (raw_steer ** 3)
+        if abs(raw_throttle) > 0.1 and abs(raw_steer) > 0.1:
+            shaped_throttle *= 0.65
+            shaped_steer *= 0.55
 
-        desired_tilt = shaped_throttle * p.max_drive_angle_deg
-        if self.drive_tilt < desired_tilt:
-            self.drive_tilt = min(self.drive_tilt + p.drive_ramp_per_loop, desired_tilt)
-        elif self.drive_tilt > desired_tilt:
-            self.drive_tilt = max(self.drive_tilt - p.drive_ramp_per_loop, desired_tilt)
+        desired_drive_pwm = shaped_throttle * p.drive_target_pwm
+        if self.drive_pwm_target < desired_drive_pwm:
+            self.drive_pwm_target = min(self.drive_pwm_target + p.drive_pwm_ramp, desired_drive_pwm)
+        elif self.drive_pwm_target > desired_drive_pwm:
+            self.drive_pwm_target = max(self.drive_pwm_target - p.drive_pwm_ramp, desired_drive_pwm)
+
+        desired_steer = shaped_steer * p.max_steer_pwm
+        if self.steer_ramp < desired_steer:
+            self.steer_ramp = min(self.steer_ramp + p.steer_pwm_ramp, desired_steer)
+        elif self.steer_ramp > desired_steer:
+            self.steer_ramp = max(self.steer_ramp - p.steer_pwm_ramp, desired_steer)
 
         tilt_from_zero = abs(angle - p.target_angle)
         if tilt_from_zero > p.stop_angle_deg:
@@ -182,28 +192,19 @@ class BalanceController:
             self.ahrs.set_gain(p.madgwick_gain)
 
         standing = (self.loop_counter >= p.startup_settle_loops) and (not self.fallen_latch)
+        is_driving = (abs(raw_throttle) > 0.08) or (abs(self.drive_pwm_target) > 3.0)
 
-        is_driving = abs(raw_throttle) > 0.08
-        if standing and (not is_driving) and tilt_from_zero < 10.0:
-            self.torq_counter += 1
-            if self.torq_counter >= p.loop_torq_interval:
-                candidate = self.target_add - p.kt * float(self.pwm_sum) * 1e-6
-                self.target_add = max(-3.0, min(3.0, candidate))
-                self.pwm_sum = 0
-                self.torq_counter = 0
-        else:
-            self.pwm_sum = 0
-            self.torq_counter = 0
-
-        vel_damp = max(-p.pwm_damp_max_deg, min(p.pwm_damp_max_deg, -p.pwm_damp_gain * self.pwm_lp))
-        target_ref = p.target_angle + self.target_add + vel_damp + self.drive_tilt
+        vel_damp = max(-p.pwm_damp_max_deg, min(p.pwm_damp_max_deg, -p.pwm_damp_gain * (self.pwm_lp - self.drive_pwm_target)))
+        auto_offset = max(-p.auto_offset_max_deg, min(p.auto_offset_max_deg, self.target_add + vel_damp))
+        target_ref = p.target_angle + auto_offset
 
         if not standing:
             self.integral_term = 0.0
             self.filtered_deriv = 0.0
             self.target_add = 0.0
             self.pwm_lp = 0.0
-            self.drive_tilt = 0.0
+            self.drive_pwm_target = 0.0
+            self.steer_ramp = 0.0
             self.pwm_sum = 0
             self.torq_counter = 0
             self.was_standing = False
@@ -216,7 +217,8 @@ class BalanceController:
                 self.filtered_deriv = 0.0
                 self.target_add = 0.0
                 self.pwm_lp = 0.0
-                self.drive_tilt = 0.0
+                self.drive_pwm_target = 0.0
+                self.steer_ramp = 0.0
                 self.pwm_sum = 0
                 self.torq_counter = 0
                 self.was_standing = True
@@ -224,23 +226,33 @@ class BalanceController:
             dt = 1.0 / p.loop_hz
             error = angle - target_ref
 
+            self.filtered_deriv = p.d_filter_alpha * self.filtered_deriv + (1.0 - p.d_filter_alpha) * gyro_rate
+
             if p.ki <= 0.0:
                 self.integral_term = 0.0
             else:
                 self.integral_term += p.ki * error * dt
                 self.integral_term = max(-p.integral_max, min(p.integral_max, self.integral_term))
 
-            self.filtered_deriv = p.d_filter_alpha * self.filtered_deriv + (1.0 - p.d_filter_alpha) * gyro_rate
-
             pid_out = p.kp * error + self.integral_term + p.kd * self.filtered_deriv
             pid_out = max(-p.vmax, min(p.vmax, pid_out))
 
-            self.pwm_sum += int(pid_out)
+            if (not is_driving) and tilt_from_zero < 10.0 and p.kt > 0.0:
+                self.pwm_sum += int(pid_out)
+                self.torq_counter += 1
+                if self.torq_counter >= p.loop_torq_interval:
+                    candidate = self.target_add - p.kt * float(self.pwm_sum) * 1e-6
+                    self.target_add = max(-p.target_add_max_deg, min(p.target_add_max_deg, candidate))
+                    self.pwm_sum = 0
+                    self.torq_counter = 0
+            else:
+                self.pwm_sum = 0
+                self.torq_counter = 0
+
             self.pwm_lp = p.pwm_damp_alpha * self.pwm_lp + (1.0 - p.pwm_damp_alpha) * pid_out
 
-            steer_out = shaped_steer * p.max_steer_pwm
-            left_cmd = pid_out + steer_out
-            right_cmd = pid_out - steer_out
+            left_cmd = pid_out + self.steer_ramp
+            right_cmd = pid_out - self.steer_ramp
 
             left_off = p.motor_trim if p.motor_trim > 0.0 else 0.0
             right_off = -p.motor_trim if p.motor_trim < 0.0 else 0.0
