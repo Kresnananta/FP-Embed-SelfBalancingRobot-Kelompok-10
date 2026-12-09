@@ -36,8 +36,8 @@ constexpr uint8_t  PWM_CH_LEFT  = 0;
 constexpr uint8_t  PWM_CH_RIGHT = 1;
 
 // Balik nilai true/false jika arah putar motor terbalik saat test_motor
-constexpr bool INVERT_LEFT_MOTOR  = false;
-constexpr bool INVERT_RIGHT_MOTOR = false;
+constexpr bool INVERT_LEFT_MOTOR  = true;
+constexpr bool INVERT_RIGHT_MOTOR = true;
 
 // ============================================================================
 // 3. ORIENTASI SENSOR IMU (GY-521 MPU-6050 di Deck 1 Chassis)
@@ -58,21 +58,22 @@ constexpr float    STOP_ANGLE_DEG       = 38.0f;   // Matikan motor jika jatuh >
 constexpr float    RECOVER_ANGLE_DEG    = 6.0f;    // Setelah jatuh, baru aktif lagi jika ditegakkan < ±6 deg
 constexpr uint16_t RECOVER_HOLD_LOOPS   = 200;     // Tahan tegak 0.4 detik (200 loop) sebelum motor aktif mulus
 
-// Default parameter tuning (semua bisa diubah live via Web HP & disimpan permanen ke Flash)
+// Default parameter tuning (untuk pasangan motor kembar ~50/50, PWM Base=24 tanpa jitter!)
 constexpr float DEFAULT_TARGET_ANGLE = 0.0f;   // Offset sudut tegak mekanik (derajat)
-constexpr float DEFAULT_KP           = 15.0f;  // Proportional gain
-constexpr float DEFAULT_KI           = 50.0f;  // Integral gain
-constexpr float DEFAULT_KD           = 0.65f;  // Derivative gain (memakai hardware gyro langsung -> zero lag!)
-constexpr float DEFAULT_PWM_BASE     = 24.0f;  // Basis deadzone TB6612FNG
-constexpr float DEFAULT_VMAX         = 175.0f; // Batas tambahan PWM agar motor 6V aman di baterai 2S (~8V)
-constexpr float DEFAULT_KT           = 8.0f;   // Auto-trim torque feedback halus
-constexpr float DEFAULT_MOTOR_TRIM   = 15.0f;  // + tambah PWM motor KIRI, - tambah PWM motor KANAN (hasil uji: kiri 70 vs kanan 50)
+constexpr float DEFAULT_KP           = 24.0f;  // Proportional gain tegas agar langsung menyalip & menolak dorongan!
+constexpr float DEFAULT_KI           = 65.0f;  // Integral gain seimbang (tidak memompa ayunan lambat)
+constexpr float DEFAULT_KD           = 0.95f;  // Derivative gain (hardware gyro langsung -> zero lag, meredam ayunan!)
+constexpr float DEFAULT_PWM_BASE     = 24.0f;  // Deadzone dinamis optimal tanpa jitter (hasil uji lantai: 24 halus)
+constexpr float DEFAULT_VMAX         = 220.0f; // Tenaga penyelamatan PENUH agar sanggup menyalip jatuh/dorongan!
+constexpr float DEFAULT_KT           = 0.0f;   // 0 agar tidak memompa ayunan 6-detik (bisa dinaikkan 1-2 dari HP jika perlu)
+constexpr float DEFAULT_MOTOR_TRIM   = 0.0f;   // 0 karena motor kiri & kanan sudah kembar (~50/50)
 
-// Redaman kecepatan virtual (shock absorber): karena pada motor DC `pwm_avg ∝ kecepatan roda`,
-// feedback negatif cepat (tau=100 ms) ini meredam ayunan depan-belakang sekaligus membatasi top speed joystick!
-constexpr float PWM_DAMP_ALPHA       = 0.980f; // LPF 100 ms (4x lebih responsif dari 0.995, anti-ayun!)
-constexpr float PWM_DAMP_GAIN        = 0.030f; // Derajat pengereman per satuan PWM rata-rata
-constexpr float PWM_DAMP_MAX_DEG     = 3.0f;   // Batas aman sudut pengereman (derajat)
+// Redaman kecepatan virtual kuat (shock absorber): langsung mengerem luncuran sebelum sempat membesar!
+constexpr float PWM_DAMP_ALPHA       = 0.985f; // LPF 133 ms (responsif mengerem luncuran)
+constexpr float PWM_DAMP_GAIN        = 0.035f; // Pengereman kuat agar tidak kabur jauh saat idle/didorong
+constexpr float PWM_DAMP_MAX_DEG     = 2.8f;   // Batas aman sudut pengereman (derajat)
+constexpr float TARGET_ADD_MAX_DEG   = 1.5f;   // Batas maksimum auto-trim Kt (derajat)
+constexpr float AUTO_OFFSET_MAX_DEG  = 3.0f;   // Batas GABUNGAN (targetAdd + velDamp) agar Target tidak pernah melonjak ke ±6°!
 
 constexpr float INTEGRAL_MAX         = 90.0f;  // Anti-windup batas OUTPUT komponen I (dalam satuan PWM!)
 constexpr float DEADBAND_OUT         = 3.0f;   // Zona tenang kecil agar tidak menyentak melewati backlash saat tegak
@@ -84,7 +85,10 @@ constexpr float D_FILTER_ALPHA       = 0.50f;  // Filter ringan pada hardware gy
 constexpr const char* WIFI_AP_SSID   = "SBR-Kelompok";
 constexpr const char* WIFI_AP_PASS   = "12345678"; // Min 8 karakter
 
-constexpr float MAX_DRIVE_ANGLE_DEG  = 1.8f;   // Dibatasi 1.8 deg agar kecepatan maju/mundur jinak & terkontrol
-constexpr float DRIVE_RAMP_PER_LOOP  = 0.008f; // Ramping sangat halus (~0.45 s ke maks, anti-jungkir)
-constexpr float MAX_STEER_PWM        = 35.0f;  // Belok halus & presisi untuk slalom S
+// Kontrol Remote berbasis Cruise-Control (velDamp mengikuti pwmTarget, TIDAK saling melawan!):
+// Saat diam (pwmTarget=0) -> rem penuh di 1 titik; saat maju -> langsung mulus menembus deadzone & top speed terkontrol!
+constexpr float DEFAULT_DRIVE_SPEED  = 60.0f;  // Target PWM jalan default (~0.31 m/s), bisa diubah live 20..95 dari Web HP!
+constexpr float DRIVE_PWM_RAMP       = 0.25f;  // Ramping halus PWM target per loop 2ms (~0.5 s dari 0 ke penuh)
+constexpr float MAX_STEER_PWM        = 24.0f;  // Belok halus & stabil untuk slalom S (tidak mengganggu keseimbangan)
+constexpr float STEER_PWM_RAMP       = 0.15f;  // Ramping halus belok per loop 2ms
 constexpr uint32_t REMOTE_TIMEOUT_MS = 450;    // Failsafe: jika HP putus > 450ms -> stop gerak, tetap berdiri
