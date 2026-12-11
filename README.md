@@ -32,16 +32,16 @@ Proyek ini mengintegrasikan seluruh kompetensi praktikum Sistem Tertanam (Modul 
 
 | No | Komponen | Spesifikasi Aktual | Jumlah | Biaya Riil (Rp) |
 | :-: | :--- | :--- | :-: | ---: |
-| 1 | Mikrokontroler | ESP32 DevKitC 38-Pin USB-C (Dual-Core Xtensa LX6 240 MHz, WiFi) | 1 | `[Isi biaya]` |
-| 2 | Sensor IMU | GY-521 MPU-6050 (6-axis Accel ±4g + Gyro ±1000°/s, I2C `0x68`, dipasang di Deck 1 dekat poros roda) | 1 | `[Isi biaya]` |
-| 3 | Motor Driver | TB6612FNG Dual MOSFET H-Bridge (merah, dipasang di PCB perfboard 7×9 cm) | 1 | `[Isi biaya]` |
-| 4 | Motor DC | Motor DC Gearbox Kuning TT 1:48 (3–6V, hasil *motor matching* kembar start PWM ~50) | 2 | `[Isi biaya]` |
-| 5 | Roda | Roda Karet TT ICHIBOT (Ø67,4 mm) + 2× Spacer Ring PLA 1,4 mm | 2 | `[Isi biaya]` |
-| 6 | Sumber Daya | Baterai 2× EVE 18650 Li-Ion Seri 2S (7,4V–8,4V) + Holder + Saklar Rocker | 1 set | `[Isi biaya]` |
-| 7 | Regulator & Proteksi Daya | Buck Converter LM2596 + Voltmeter Digital (`5,00V` eksternal di bawah Deck 3) + 2× Elko 470µF + Resistor R1 10kΩ | 1 set | `[Isi biaya]` |
-| 8 | Sasis / Body | 3D Print PLA v2 (6 part modular 0-support, ~101,4 g, hex nut traps) + 18× baut M3×15mm & 4× M3×30mm | 1 set | `[Isi biaya]` |
-| 9 | Kabel & Konektor | Perfboard Double-Sided 7×9 cm, Female Header, 5× Konektor JST-XH 2,54 mm, Kabel AWG 22/24 | 1 set | `[Isi biaya]` |
-| | **Total Biaya Riil** | | | **`Rp [Total]`** |
+| 1 | Mikrokontroler | ESP32 DevKitC 38-Pin USB-C (Dual-Core Xtensa LX6 240 MHz, WiFi) | 1 | `Rp90.000` |
+| 2 | Sensor IMU | GY-521 MPU-6050 (6-axis Accel ±4g + Gyro ±1000°/s, I2C `0x68`, dipasang di Deck 1 dekat poros roda) | 1 | `Rp45.000` |
+| 3 | Motor Driver | TB6612FNG Dual MOSFET H-Bridge (merah, dipasang di PCB perfboard 7×9 cm) | 1 | `Rp13.000` |
+| 4 | Motor DC | Motor DC Gearbox Kuning TT 1:48 (3–6V, hasil *motor matching* kembar start PWM ~50) | 2 | `Rp20.000` |
+| 5 | Roda | Roda Karet TT ICHIBOT (Ø67,4 mm) + 2× Spacer Ring PLA 1,4 mm | 2 | `Rp14.000` |
+| 6 | Sumber Daya | Baterai 2× EVE 18650 Li-Ion Seri 2S (7,4V–8,4V) + Holder + Saklar Rocker | 1 set | `Rp48.000 + Rp12.000 + Rp4.000 = Rp64.000` |
+| 7 | Regulator & Proteksi Daya | Buck Converter LM2596 + Voltmeter Digital (`5,00V` eksternal di bawah Deck 3) + 2× Elko 470µF + Resistor R1 10kΩ | 1 set | `Rp30.000 + Rp2.000 + Rp350 = Rp32.350` |
+| 8 | Sasis / Body | 3D Print PLA v2 (6 part modular 0-support, ~101,4 g, hex nut traps) + 18× baut M3×15mm & 4× M3×30mm | 1 set | `Rp40.000 + Rp8.000 = Rp48.000` |
+| 9 | Kabel & Konektor | Perfboard Double-Sided 7×9 cm, Female Header, 5× Konektor JST-XH 2,54 mm, Kabel AWG 22/24 | 1 set | `Rp15.000 + Rp1.500 + Rp6.000 + Rp4.000 = Rp26.500 ` |
+| | **Total Biaya Riil** | | | **`Rp325.850,00`** |
 
 ---
 
