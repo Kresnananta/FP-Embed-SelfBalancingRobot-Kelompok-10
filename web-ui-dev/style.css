@@ -443,8 +443,9 @@ button {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 30px;
-  padding: 26px 30px;
+  justify-content: center;
+  gap: 24px;
+  padding: 24px 30px;
 }
 
 .screen-section {
@@ -949,14 +950,14 @@ input[type="number"]:focus {
   }
 
   .center-card {
-    padding: 16px 18px;
-    gap: 14px;
-    justify-content: space-between;
+    padding: 14px 18px;
+    gap: 24px;
+    justify-content: center;
     min-height: 0;
   }
 
   .screen-section {
-    gap: 7px;
+    gap: 8px;
   }
 
   .section-title {
@@ -965,7 +966,7 @@ input[type="number"]:focus {
   }
 
   .spd-val {
-    font-size: 1.25rem;
+    font-size: 1.3rem;
     min-width: 72px;
   }
 
@@ -974,28 +975,28 @@ input[type="number"]:focus {
   }
 
   .spd-slider-row {
-    grid-template-columns: 30px 1fr 30px;
+    grid-template-columns: 32px 1fr 32px;
     gap: 8px;
   }
 
   .presets {
-    padding: 3px;
+    padding: 4px;
     gap: 4px;
   }
 
   .pre {
-    padding: 7px 4px;
-    font-size: 0.72rem;
+    padding: 9px 4px;
+    font-size: 0.74rem;
   }
 
   .dir-badge {
-    height: 34px;
-    font-size: 0.8rem;
+    height: 38px;
+    font-size: 0.82rem;
     padding: 0 10px;
   }
 
   .step {
-    height: 30px;
+    height: 32px;
     font-size: 0.9rem;
   }
 
@@ -1092,12 +1093,24 @@ input[type="number"]:focus {
   }
 
   .center-card {
-    padding: 10px 12px;
-    gap: 8px;
+    padding: 8px 12px;
+    gap: 12px;
+  }
+
+  .screen-section {
+    gap: 5px;
+  }
+
+  .pre {
+    padding: 6px 4px;
+  }
+
+  .step {
+    height: 28px;
   }
 
   .dir-badge {
-    height: 28px;
+    height: 30px;
     font-size: 0.76rem;
   }
 }
