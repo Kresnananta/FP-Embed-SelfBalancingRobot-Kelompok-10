@@ -217,7 +217,7 @@ Pada data mentah, sudut dari accelerometer melonjak dari −55° sampai +28° ak
 | 3 | CP2 → CP3 | 84,85 | 5,88 | Berhasil |
 | 4 | CP3 → CP4 | 84,85 | 5,04 | Berhasil |
 | 5 | CP4 → CP5 | 120 | 8,14 | Berhasil |
-| 6 | CP5 → Finish | 120 | 10,09 | Berhasil |
+| 6 | CP5 → Finish | 120 | 10,08 | Berhasil |
 
 ---
 
