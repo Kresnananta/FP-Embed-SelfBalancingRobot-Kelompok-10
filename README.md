@@ -170,21 +170,21 @@ Proses tuning dilakukan secara bertahap: (1) mencari `PWM Base` tepat di bawah a
 
 | Percobaan | Kelajuan (`driveSpeed`) | Jarak Tempuh (m) | Waktu Tempuh (detik) | Checkpoint Tercapai | Status (Berhasil/Jatuh) |
 | :-: | :-: | :-: | :-: | :--- | :--- |
-| 1 | `[60]` | `[60 cm]` | `[08.20]` | `[Start to CP1]` | `[Berhasil]` |
-| 2 | `[60]` | `[84,85 cm]` | `[04.21]` | `[CP1 to CP2]` | `[Berhasil]` |
-| 3 | `[60]` | `[84,85 cm]` | `[14.05]` | `[CP2 to CP3]` | `[Berhasil]` |
-| 4 | `[60]` | `[84,85 cm]` | `[06.46]` | `[CP3 to CP4]` | `[Berhasil]` |
-| 5 | `[60]` | `[60 cm]` | `[13.31]` | `[CP4 to CP5]` | `[Berhasil]` |
-| 6 | `[60]` | `[120 cm]` | `[15.21]` | `[CP5 to Finish]` | `[Berhasil]` |
+| 1 | `60` | `60 cm` | `08.20` | `Start to CP1` | `Berhasil` |
+| 2 | `60` | `84,85 cm` | `04.21` | `CP1 to CP2` | `Berhasil` |
+| 3 | `60` | `84,85 cm` | `14.05` | `CP2 to CP3` | `Berhasil` |
+| 4 | `60` | `84,85 cm` | `06.46` | `CP3 to CP4` | `Berhasil` |
+| 5 | `60` | `120 cm` | `13.31` | `CP4 to CP5` | `Berhasil` |
+| 6 | `60` | `120 cm` | `15.21` | `CP5 to Finish` | `Berhasil` |
 
 | Percobaan | Kelajuan (`driveSpeed`) | Jarak Tempuh (m) | Waktu Tempuh (detik) | Checkpoint Tercapai | Status (Berhasil/Jatuh) |
 | :-: | :-: | :-: | :-: | :--- | :--- |
-| 1 | `[60]` | `[60 cm]` | `[08.20]` | `[Start to CP1]` | `[Berhasil]` |
-| 2 | `[60]` | `[84,85 cm]` | `[04.21]` | `[CP1 to CP2]` | `[Berhasil]` |
-| 3 | `[60]` | `[84,85 cm]` | `[14.05]` | `[CP2 to CP3]` | `[Berhasil]` |
-| 4 | `[60]` | `[84,85 cm]` | `[06.46]` | `[CP3 to CP4]` | `[Berhasil]` |
-| 5 | `[60]` | `[60 cm]` | `[13.31]` | `[CP4 to CP5]` | `[Berhasil]` |
-| 6 | `[60]` | `[120 cm]` | `[15.21]` | `[CP5 to Finish]` | `[Berhasil]` |
+| 1 | `80` | `60 cm` | `04.23` | `Start to CP1` | `Berhasil` |
+| 2 | `80` | `84,85 cm` | `02.83` | `CP1 to CP2` | `Berhasil` |
+| 3 | `80` | `84,85 cm` | `05.88` | `CP2 to CP3` | `Berhasil` |
+| 4 | `80` | `84,85 cm` | `05.04` | `CP3 to CP4` | `Berhasil` |
+| 5 | `80` | `120 cm` | `08.14` | `CP4 to CP5` | `Berhasil` |
+| 6 | `80` | `120 cm` | `10.09` | `CP5 to Finish` | `Berhasil` |
 
 ---
 
