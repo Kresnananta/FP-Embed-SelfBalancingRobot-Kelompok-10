@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-  <title>충파-10 // Famicom Switch Remote</title>
+  <title>충파-10 // Web Controller</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+KR:wght@700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -11,14 +11,11 @@
 </head>
 <body>
   <div class="app">
-    <main class="console-shell" aria-label="충파-10 Self-Balancing Robot Controller">
-      <!-- Top Matte-Obsidian Switch Rail: Brand (Left) | Fixed Telemetry (Dead Center) | Icon Controls (Right) -->
+    <main class="console-shell" aria-label="충파-10 Web Controller">
+      <!-- Top Matte-Obsidian Rail: Plain Title (Left) | Dead-Center Fixed Telemetry | Icon Controls (Right) -->
       <header class="topbar">
         <div class="brand-slot">
-          <div class="brand-lockup" aria-label="충파-10">
-            <span class="brand-accent" aria-hidden="true"></span>
-            <span class="brand-name">충파-10</span>
-          </div>
+          <span class="brand-name">충파-10</span>
         </div>
 
         <!-- Dead-Center Fixed 5-Slot Telemetry Bar: zero layout shift saat nilai berubah -->
@@ -61,11 +58,11 @@
         </div>
       </header>
 
-      <!-- Full-Screen Famicom Crimson Body -->
+      <!-- Full-Screen Crimson Body -->
       <div class="console-body">
-        <!-- VIEW 1: FAMICOM SWITCH GAMEPAD COCKPIT -->
+        <!-- VIEW 1: GAMEPAD COCKPIT -->
         <section id="viewDrive" class="drive" aria-label="Panel Kendali Gamepad">
-          <!-- Left Wing: Kontrol Maju / Mundur (Vertikal, ikon panah saja) -->
+          <!-- Left Wing: Kontrol Maju / Mundur (Vertikal, ringkas & proporsional) -->
           <div class="joycon joycon-left">
             <div class="faceplate">
               <div class="pinstripes" aria-hidden="true"></div>
@@ -85,7 +82,7 @@
             </div>
           </div>
 
-          <!-- Center Instrument Display: Kelajuan + Preset + Status Arah -->
+          <!-- Center Instrument Box: Kelajuan + Preset + Status Arah (Proporsional tanpa ruang kosong berlebih) -->
           <div class="center-screen">
             <div class="center-card">
               <div class="screen-section speed-section">
@@ -116,7 +113,7 @@
             </div>
           </div>
 
-          <!-- Right Wing: Kontrol Kiri / Kanan (Horizontal, ikon panah saja) -->
+          <!-- Right Wing: Kontrol Kiri / Kanan (Horizontal, ringkas & simetris) -->
           <div class="joycon joycon-right">
             <div class="faceplate">
               <div class="pinstripes" aria-hidden="true"></div>
@@ -137,11 +134,10 @@
           </div>
         </section>
 
-        <!-- VIEW 2: FULL-SCREEN 2-COLUMN CONFIGURATION PANEL -->
+        <!-- VIEW 2: COMPACT 2-COLUMN CONFIGURATION PANEL -->
         <section id="viewCfg" class="cfg" aria-label="Panel Konfigurasi PID">
           <div class="cfg-header">
             <h1 class="cfg-title">Tuning Parameter PID &amp; Motor</h1>
-            <span class="cfg-sub">Perubahan langsung dikirim ke controller via WebSocket</span>
           </div>
 
           <div class="cfg-grid">

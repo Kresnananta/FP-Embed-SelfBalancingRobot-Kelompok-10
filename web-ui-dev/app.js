@@ -46,7 +46,7 @@ function flashMsg(text) {
   m.textContent = text;
   m.style.color = '#34d399';
   setTimeout(() => {
-    m.style.color = '#cbb99a';
+    m.style.color = '#cbc3b5';
   }, 1600);
 }
 
@@ -160,7 +160,7 @@ function recomputeDrive() {
 
   const ds = document.getElementById('dirState');
   ds.textContent = 'ARAH: ' + (lbl.length ? lbl.join(' + ') : 'DIAM');
-  ds.style.color = lbl.length ? '#f0cf85' : '#cbb99a';
+  ds.style.color = lbl.length ? '#f6f2ea' : '#cbc3b5';
   wsSend('J,' + joyY + ',' + joyX);
 }
 

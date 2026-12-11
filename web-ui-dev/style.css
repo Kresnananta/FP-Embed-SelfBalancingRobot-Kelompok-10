@@ -1,50 +1,48 @@
 /* ==========================================================================
-   충파-10 — Nintendo Switch Famicom Edition Inspired Full-Screen Web UI
+   충파-10 — Web Controller Stylesheet
    Branch: development-ui-web
-   Palet & karakter visual diadaptasi dari Nintendo Switch Famicom Controller:
-   - Rangka Merah Marun Famicom (#8D0D1D / #680713)
-   - Pelat Muka Brushed Champagne Gold (#E6D2A8 -> #CDAE78) + Twin Pinstripes
-   - Rel Atas & Layar Instrumen Obsidian Matte (#161416 / #1B181A)
-   - Tombol Gamepad Hitam Satin Tanpa Border Kotak di dalam Cekungan Marun
+   Palet retro konsol klasik:
+   - Rangka Merah Marun (#8B0D1D / #6B0814)
+   - Pelat & Aksen Putih Tulang / Ivory (#F6F2EA / #ECE6DA / #DFD8CA)
+   - Rel Atas, Layar Instrumen & Tombol Hitam Matte Obsidian (#161416 / #1F1C1E)
    ========================================================================== */
 
 :root {
-  /* Famicom Burgundy Crimson Chassis */
-  --crimson-hi: #a81528;
+  /* Burgundy Crimson Chassis */
+  --crimson-hi: #a61427;
   --crimson-mid: #8b0d1d;
   --crimson-deep: #6b0814;
   --crimson-well: #560510;
-  --crimson-accent: #c92638;
 
-  /* Brushed Champagne Gold Faceplate */
-  --gold-hi: #ebd9b4;
-  --gold-mid: #dec595;
-  --gold-lo: #caa972;
-  --gold-line: #b8965d;
-  --gold-bright: #f2d594;
+  /* Ivory / Off-White (Putih Tulang) Faceplate & Accents */
+  --ivory-hi: #f7f4ec;
+  --ivory-mid: #eee8dc;
+  --ivory-lo: #ded6c7;
+  --ivory-line: #cfc6b6;
+  --ivory-bright: #fbf8f1;
 
   /* Obsidian Rail, Screen & Tactile Caps */
-  --obsidian: #151315;
-  --obsidian-rail: #191618;
-  --obsidian-bay: #211d1f;
-  --obsidian-tray: #100e10;
-  --cap-top: #2b272a;
-  --cap-base: #191719;
-  --cap-hover: #332e31;
-  --divider-dark: #382e28;
-  --divider-gold: rgba(212, 179, 120, 0.34);
+  --obsidian: #151416;
+  --obsidian-rail: #191719;
+  --obsidian-bay: #221f21;
+  --obsidian-tray: #100f11;
+  --cap-top: #2c292b;
+  --cap-base: #1a181a;
+  --cap-hover: #353134;
+  --divider-dark: #35302d;
+  --divider-ivory: rgba(244, 238, 226, 0.16);
 
   /* Ink & Semantic States */
-  --ink-ivory: #f7efe0;
-  --ink-warm: #cbb99a;
-  --ink-muted: #988569;
-  --ink-dark: #1a1513;
+  --ink-ivory: #f6f2ea;
+  --ink-warm: #cbc3b5;
+  --ink-muted: #989083;
+  --ink-dark: #181617;
 
   --ok: #34d399;
   --err: #ff6b63;
-  --accent: #f0cf85;
+  --accent: #f6f2ea;
 
-  /* Typography (Modern Sans + Crisp Hangul + Tabular Mono) */
+  /* Typography */
   --font-sans: 'Plus Jakarta Sans', 'Noto Sans KR', 'Segoe UI Variable', 'Malgun Gothic', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', 'Cascadia Mono', 'Consolas', monospace;
 
@@ -57,7 +55,7 @@
 }
 
 ::selection {
-  background: rgba(240, 207, 133, 0.28);
+  background: rgba(246, 242, 234, 0.24);
   color: var(--ink-ivory);
 }
 
@@ -83,29 +81,29 @@ body {
 }
 
 /* ==========================================================================
-   Full-Screen Console Shell (Zero wasted margin)
+   Full-Screen Console Shell
    ========================================================================== */
 .console-shell {
   width: 100%;
   height: 100%;
   display: flex;
   flex-direction: column;
-  background: linear-gradient(180deg, var(--crimson-hi) 0%, var(--crimson-mid) 48%, var(--crimson-deep) 100%);
+  background: linear-gradient(180deg, var(--crimson-hi) 0%, var(--crimson-mid) 50%, var(--crimson-deep) 100%);
   overflow: hidden;
 }
 
 /* ==========================================================================
-   Top Matte-Obsidian Switch Rail (Dead-Center Fixed Telemetry)
+   Top Matte-Obsidian Rail (Plain Title | Dead-Center Fixed Telemetry | Icons)
    ========================================================================== */
 .topbar {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 16px;
-  padding: 10px 20px;
-  background: linear-gradient(180deg, #1e1b1d 0%, var(--obsidian-rail) 100%);
-  border-bottom: 2px solid var(--gold-line);
-  box-shadow: 0 4px 16px rgba(34, 4, 9, 0.35);
+  padding: 10px 22px;
+  background: linear-gradient(180deg, #1f1c1e 0%, var(--obsidian-rail) 100%);
+  border-bottom: 2px solid var(--ivory-line);
+  box-shadow: 0 4px 16px rgba(34, 4, 9, 0.32);
   flex-shrink: 0;
   z-index: 2;
 }
@@ -116,31 +114,13 @@ body {
   align-items: center;
 }
 
-/* Inspired by the iconic Famicom dark badge with gold lettering ("I") */
-.brand-lockup {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 7px 14px 7px 11px;
-  background: var(--obsidian-tray);
-  border: 1px solid var(--gold-line);
-  border-radius: 3px;
-}
-
-.brand-accent {
-  width: 6px;
-  height: 20px;
-  border-radius: 1px;
-  background: linear-gradient(180deg, var(--crimson-accent) 0%, var(--crimson-mid) 100%);
-  flex-shrink: 0;
-}
-
+/* Teks polos tanpa garis merah atau kotak dekorasi */
 .brand-name {
   font-family: var(--font-sans);
-  font-size: 1rem;
+  font-size: 1.12rem;
   font-weight: 800;
-  letter-spacing: 0.06em;
-  color: var(--gold-hi);
+  letter-spacing: 0.05em;
+  color: var(--ivory-hi);
   line-height: 1;
   white-space: nowrap;
 }
@@ -223,19 +203,19 @@ body {
   padding: 0;
   border: none;
   border-radius: 4px;
-  background: #282325;
-  color: var(--gold-hi);
+  background: #292628;
+  color: var(--ivory-hi);
   cursor: pointer;
   transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out), transform 110ms var(--ease-out);
 }
 
 .nav-btn.sub {
-  background: #221e20;
+  background: #232022;
   color: var(--ink-warm);
 }
 
 .nav-btn.active {
-  background: var(--gold-mid);
+  background: var(--ivory-mid);
   color: var(--ink-dark);
 }
 
@@ -248,7 +228,7 @@ body {
 .pre:focus-visible,
 .step:focus-visible,
 .cfg-btns button:focus-visible {
-  outline: 2px solid var(--gold-bright);
+  outline: 2px solid var(--ivory-bright);
   outline-offset: 2px;
 }
 
@@ -264,24 +244,27 @@ body {
 }
 
 /* ==========================================================================
-   Main Full-Screen Famicom Crimson Body
+   Main Full-Screen Crimson Body
    ========================================================================== */
 .console-body {
   flex: 1;
   display: flex;
+  align-items: center;
+  justify-content: center;
   min-height: 0;
-  padding: 18px 20px;
+  padding: 20px 24px;
 }
 
 /* ==========================================================================
-   VIEW 1: Full-Screen Famicom Switch Gamepad Cockpit
+   VIEW 1: Balanced Gamepad Cockpit (Sleek, Compact & Practical Proportions)
    ========================================================================== */
 .drive {
-  flex: 1;
+  width: 100%;
+  height: 100%;
   display: grid;
-  grid-template-columns: minmax(250px, 28%) minmax(0, 1fr) minmax(250px, 28%);
-  gap: 18px;
-  align-items: stretch;
+  grid-template-columns: minmax(228px, 25%) minmax(0, 1fr) minmax(228px, 25%);
+  gap: 20px;
+  align-items: center;
   min-height: 0;
 }
 
@@ -289,16 +272,18 @@ body {
   display: none;
 }
 
-/* Left & Right Controller Wings (Crimson Outer Bevel -> Brushed Gold Faceplate) */
+/* Left & Right Controller Wings — Sleek Ivory Faceplates */
 .joycon {
   display: flex;
-  min-height: 0;
-  padding: 12px;
-  background: linear-gradient(180deg, rgba(180, 28, 45, 0.45) 0%, rgba(86, 5, 16, 0.35) 100%);
-  border: 1px solid rgba(235, 217, 180, 0.16);
+  width: 100%;
+  height: min(440px, 100%);
+  min-height: 310px;
+  padding: 10px;
+  background: linear-gradient(180deg, rgba(180, 28, 45, 0.42) 0%, rgba(86, 5, 16, 0.34) 100%);
+  border: 1px solid rgba(247, 244, 236, 0.18);
   box-shadow:
-    inset 0 1px 0 rgba(255, 215, 215, 0.16),
-    0 10px 26px rgba(45, 3, 9, 0.34);
+    inset 0 1px 0 rgba(255, 224, 224, 0.16),
+    0 12px 28px rgba(45, 3, 9, 0.32);
 }
 
 .joycon-left {
@@ -309,29 +294,30 @@ body {
   border-radius: 6px 26px 26px 6px;
 }
 
-/* Warm Brushed Champagne-Gold Faceplate (Adapted directly from Famicom photo) */
+/* Warm Ivory / Off-White (Putih Tulang) Satin Faceplate */
 .faceplate {
   flex: 1;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 16px;
+  align-items: center;
+  gap: 14px;
   padding: 18px 16px;
   min-height: 0;
-  background-color: var(--gold-mid);
+  background-color: var(--ivory-mid);
   background-image:
     repeating-linear-gradient(
       0deg,
-      rgba(255, 255, 255, 0.08) 0px,
-      rgba(255, 255, 255, 0.08) 1px,
+      rgba(255, 255, 255, 0.14) 0px,
+      rgba(255, 255, 255, 0.14) 1px,
       transparent 1px,
       transparent 3px
     ),
-    linear-gradient(160deg, var(--gold-hi) 0%, var(--gold-mid) 52%, var(--gold-lo) 100%);
+    linear-gradient(160deg, var(--ivory-hi) 0%, var(--ivory-mid) 54%, var(--ivory-lo) 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 250, 238, 0.65),
-    inset 0 -2px 0 rgba(132, 99, 48, 0.38),
-    0 4px 12px rgba(58, 4, 11, 0.32);
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    inset 0 -2px 0 rgba(145, 134, 118, 0.32),
+    0 4px 12px rgba(58, 4, 11, 0.28);
 }
 
 .joycon-left .faceplate {
@@ -342,59 +328,56 @@ body {
   border-radius: 4px 18px 18px 4px;
 }
 
-/* Iconic Famicom Twin Dark Charcoal Pinstripes */
+/* Twin Dark Charcoal Pinstripes */
 .pinstripes {
-  height: 9px;
+  width: 100%;
+  height: 8px;
   flex-shrink: 0;
   background: linear-gradient(
     180deg,
-    #1f1a18 0px,
-    #1f1a18 2.5px,
-    transparent 2.5px,
-    transparent 6.5px,
-    #1f1a18 6.5px,
-    #1f1a18 9px
+    #231f1e 0px,
+    #231f1e 2px,
+    transparent 2px,
+    transparent 6px,
+    #231f1e 6px,
+    #231f1e 8px
   );
-  opacity: 0.85;
+  opacity: 0.78;
 }
 
-/* Recessed Crimson Control Wells (Matches recessed D-pad & A/B wells in photo) */
+/* Sleek, Practical Symmetric Control Wells:
+   - Left vertical pair: 2 × 98×98px tactile caps
+   - Right horizontal pair: 2 × 98×98px tactile caps (exact 90° mirror twin!) */
 .pad-col {
-  flex: 0 0 auto;
-  margin: auto 0;
-  height: min(410px, 74%);
-  min-height: 240px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 14px;
+  width: min(132px, 100%);
+  height: min(236px, 100%);
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px;
   background: linear-gradient(180deg, var(--crimson-well) 0%, var(--crimson-deep) 100%);
   border-radius: 16px;
   box-shadow:
-    inset 0 4px 10px rgba(32, 2, 6, 0.58),
-    0 1px 0 rgba(255, 248, 230, 0.45);
+    inset 0 4px 10px rgba(32, 2, 6, 0.56),
+    0 1px 0 rgba(255, 255, 255, 0.75);
 }
 
 .pad-row {
-  flex: 0 0 auto;
-  margin: auto 0;
-  height: min(268px, 52%);
-  min-height: 176px;
+  width: min(236px, 100%);
+  height: min(132px, 100%);
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 14px;
-  padding: 14px;
+  gap: 12px;
+  padding: 12px;
   background: linear-gradient(180deg, var(--crimson-well) 0%, var(--crimson-deep) 100%);
   border-radius: 16px;
-  align-items: stretch;
   box-shadow:
-    inset 0 4px 10px rgba(32, 2, 6, 0.58),
-    0 1px 0 rgba(255, 248, 230, 0.45);
+    inset 0 4px 10px rgba(32, 2, 6, 0.56),
+    0 1px 0 rgba(255, 255, 255, 0.75);
 }
 
-/* Borderless Sculpted Obsidian Tactile Gamepad Caps (Arrow Icons Only) */
+/* Borderless Sculpted Obsidian Gamepad Caps (Crisp Ivory Arrows) */
 .ctrl-btn {
-  flex: 1;
   width: 100%;
   height: 100%;
   display: flex;
@@ -404,70 +387,69 @@ body {
   border: none;
   border-radius: 12px;
   background: linear-gradient(180deg, var(--cap-top) 0%, var(--cap-base) 100%);
-  color: var(--gold-hi);
+  color: var(--ivory-hi);
   cursor: pointer;
   touch-action: none;
   box-shadow:
-    0 6px 14px rgba(24, 2, 5, 0.48),
-    inset 0 1px 0 rgba(255, 244, 224, 0.14);
+    0 5px 12px rgba(24, 2, 5, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
   transition: transform 80ms var(--ease-out), background 100ms var(--ease-out), color 100ms var(--ease-out), box-shadow 80ms var(--ease-out);
 }
 
 .ico-svg {
-  width: 46px;
-  height: 46px;
+  width: 34px;
+  height: 34px;
   fill: currentColor;
   stroke: none;
 }
 
 .ctrl-btn.pressed {
-  transform: translateY(2px) scale(0.96);
-  background: linear-gradient(180deg, #f3e2bf 0%, var(--gold-mid) 100%);
+  transform: translateY(2px) scale(0.95);
+  background: linear-gradient(180deg, var(--ivory-bright) 0%, var(--ivory-lo) 100%);
   color: var(--crimson-well);
   box-shadow:
-    0 1px 4px rgba(24, 2, 5, 0.45),
-    inset 0 2px 5px rgba(102, 72, 28, 0.32);
+    0 1px 3px rgba(24, 2, 5, 0.42),
+    inset 0 2px 5px rgba(108, 96, 80, 0.25);
 }
 
 /* ==========================================================================
-   Center Instrument Screen (Deep Obsidian + Crisp Rectangular Structural Borders)
+   Center Instrument Box (Compact, Proportional, Zero Excess Top/Bottom Void)
    ========================================================================== */
 .center-screen {
+  align-self: center;
+  width: 100%;
   display: flex;
-  min-height: 0;
   background: var(--obsidian);
-  border: 2px solid #2b2320;
+  border: 2px solid #2c2826;
   border-radius: 4px;
   box-shadow:
-    inset 0 0 0 1px var(--divider-gold),
-    0 12px 28px rgba(45, 3, 9, 0.36);
+    inset 0 0 0 1px var(--divider-ivory),
+    0 14px 32px rgba(45, 3, 9, 0.36);
 }
 
 .center-card {
   flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 32px;
-  padding: 28px 34px;
-  min-height: 0;
+  gap: 22px;
+  padding: 26px 30px;
 }
 
 .screen-section {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 11px;
 }
 
 .screen-section + .screen-section {
-  padding-top: 28px;
+  padding-top: 20px;
   border-top: 1px solid var(--divider-dark);
 }
 
 .section-title {
   font-size: 0.72rem;
   font-weight: 700;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.11em;
   color: var(--ink-muted);
 }
 
@@ -480,10 +462,10 @@ body {
 
 .spd-val {
   font-family: var(--font-mono);
-  font-size: 1.9rem;
+  font-size: 1.85rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: var(--gold-bright);
+  color: var(--ivory-bright);
   line-height: 1;
   min-width: 96px;
   text-align: right;
@@ -498,12 +480,12 @@ body {
 
 .spd-slider-row {
   display: grid;
-  grid-template-columns: 40px 1fr 40px;
+  grid-template-columns: 38px 1fr 38px;
   gap: 12px;
   align-items: center;
 }
 
-/* Segmented Preset Tray: 1 clean recessed tray, borderless buttons inside */
+/* Segmented Preset Tray */
 .presets {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -515,7 +497,7 @@ body {
 }
 
 .pre {
-  padding: 12px 8px;
+  padding: 11px 8px;
   border: none;
   border-radius: 3px;
   background: transparent;
@@ -543,10 +525,10 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 52px;
+  height: 48px;
   padding: 0 16px;
   font-family: var(--font-mono);
-  font-size: 0.96rem;
+  font-size: 0.94rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--ink-warm);
@@ -558,22 +540,23 @@ body {
 }
 
 /* ==========================================================================
-   VIEW 2: Full-Screen 2-Column Configuration Panel
+   VIEW 2: Compact & Space-Efficient Configuration Panel
    ========================================================================== */
 .cfg {
-  flex: 1;
   display: none;
   flex-direction: column;
   gap: 18px;
+  width: 100%;
+  max-width: 960px;
+  max-height: 100%;
   padding: 24px 28px;
   background: var(--obsidian);
-  border: 2px solid #2b2320;
+  border: 2px solid #2c2826;
   border-radius: 4px;
   box-shadow:
-    inset 0 0 0 1px var(--divider-gold),
-    0 12px 28px rgba(45, 3, 9, 0.36);
+    inset 0 0 0 1px var(--divider-ivory),
+    0 14px 32px rgba(45, 3, 9, 0.36);
   overflow-y: auto;
-  min-height: 0;
 }
 
 .cfg.show {
@@ -582,41 +565,32 @@ body {
 
 .cfg-header {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding-bottom: 14px;
+  padding-bottom: 12px;
   border-bottom: 1px solid var(--divider-dark);
 }
 
 .cfg-title {
   margin: 0;
-  font-size: 1.08rem;
+  font-size: 1.05rem;
   font-weight: 700;
   letter-spacing: -0.01em;
-  color: var(--gold-hi);
-}
-
-.cfg-sub {
-  font-size: 0.78rem;
-  color: var(--ink-muted);
+  color: var(--ivory-hi);
 }
 
 .cfg-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 16px 32px;
-  margin: auto 0;
-  padding: 8px 0;
+  gap: 14px 28px;
 }
 
 .row {
   display: grid;
-  grid-template-columns: 92px 1fr 34px 72px 34px;
+  grid-template-columns: 88px 1fr 34px 68px 34px;
   align-items: center;
   gap: 8px;
-  font-size: 0.86rem;
+  font-size: 0.85rem;
 }
 
 .row label {
@@ -625,14 +599,14 @@ body {
   white-space: nowrap;
 }
 
-/* Sliders & Number Inputs */
+/* Sliders & Clean Number Inputs (Native spin arrows removed) */
 input[type="range"] {
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
-  height: 7px;
+  height: 6px;
   border-radius: 2px;
-  background: #2a2422;
+  background: #2b2728;
   margin: 0;
   cursor: pointer;
 }
@@ -640,25 +614,33 @@ input[type="range"] {
 input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 18px;
-  height: 18px;
+  width: 17px;
+  height: 17px;
   border-radius: 3px;
-  background: linear-gradient(180deg, var(--gold-hi) 0%, var(--gold-lo) 100%);
+  background: linear-gradient(180deg, var(--ivory-bright) 0%, var(--ivory-lo) 100%);
   border: none;
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.55);
   transition: transform 100ms var(--ease-out);
 }
 
 input[type="range"]::-moz-range-thumb {
-  width: 18px;
-  height: 18px;
+  width: 17px;
+  height: 17px;
   border-radius: 3px;
-  background: linear-gradient(180deg, var(--gold-hi) 0%, var(--gold-lo) 100%);
+  background: linear-gradient(180deg, var(--ivory-bright) 0%, var(--ivory-lo) 100%);
   border: none;
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.55);
 }
 
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
 input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
   width: 100%;
   height: 36px;
   background: var(--obsidian-bay);
@@ -677,15 +659,15 @@ input[type="number"] {
 
 input[type="number"]:focus {
   outline: none;
-  border-color: var(--gold-mid);
+  border-color: var(--ivory-mid);
 }
 
 /* Borderless Step & Action Buttons */
 .step {
   height: 36px;
   padding: 0;
-  background: #282325;
-  color: var(--gold-hi);
+  background: #292628;
+  color: var(--ivory-hi);
   border: none;
   border-radius: 4px;
   font-family: var(--font-mono);
@@ -696,7 +678,7 @@ input[type="number"]:focus {
 }
 
 .step:active {
-  background: var(--gold-mid);
+  background: var(--ivory-mid);
   color: var(--ink-dark);
   transform: scale(0.95);
 }
@@ -707,8 +689,7 @@ input[type="number"]:focus {
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  margin-top: auto;
-  padding-top: 16px;
+  padding-top: 14px;
   border-top: 1px solid var(--divider-dark);
 }
 
@@ -717,12 +698,12 @@ input[type="number"]:focus {
   gap: 10px;
   flex: 1;
   min-width: 260px;
-  max-width: 460px;
+  max-width: 440px;
 }
 
 .cfg-btns button {
   flex: 1;
-  height: 42px;
+  height: 40px;
   padding: 0 16px;
   border: none;
   border-radius: 4px;
@@ -738,7 +719,7 @@ input[type="number"]:focus {
 }
 
 .b-apply {
-  background: linear-gradient(180deg, var(--gold-hi) 0%, var(--gold-mid) 100%);
+  background: linear-gradient(180deg, var(--ivory-bright) 0%, var(--ivory-lo) 100%);
   color: var(--ink-dark);
 }
 
@@ -763,24 +744,24 @@ input[type="number"]:focus {
 /* Hover States gated for Mouse/Trackpad */
 @media (hover: hover) and (pointer: fine) {
   .ctrl-btn:hover:not(.pressed) {
-    background: linear-gradient(180deg, var(--cap-hover) 0%, #221e21 100%);
+    background: linear-gradient(180deg, var(--cap-hover) 0%, #232022 100%);
   }
   .nav-btn:hover:not(.active) {
-    background: #362f31;
-    color: var(--gold-bright);
+    background: #373235;
+    color: var(--ivory-bright);
   }
   .nav-btn.active:hover {
-    background: var(--gold-hi);
+    background: var(--ivory-bright);
   }
   .pre:hover:not(.on) {
-    background: #1e1a1b;
+    background: #1f1c1e;
     color: var(--ink-ivory);
   }
   .step:hover {
-    background: #362f31;
+    background: #373235;
   }
   .cfg-btns button:hover {
-    filter: brightness(1.08);
+    filter: brightness(1.07);
   }
 }
 
@@ -813,12 +794,22 @@ input[type="number"]:focus {
   }
 
   .console-body {
-    padding: 12px 14px;
+    padding: 14px;
   }
 
   .drive {
     grid-template-columns: minmax(190px, 26%) minmax(0, 1fr) minmax(190px, 26%);
-    gap: 12px;
+    gap: 14px;
+  }
+
+  .pad-col {
+    width: min(116px, 100%);
+    height: min(210px, 100%);
+  }
+
+  .pad-row {
+    width: min(210px, 100%);
+    height: min(116px, 100%);
   }
 }
 
@@ -829,7 +820,6 @@ input[type="number"]:focus {
   }
 
   .app {
-    width: 100%;
     height: auto;
     min-height: 100svh;
   }
@@ -837,6 +827,10 @@ input[type="number"]:focus {
   .console-shell {
     min-height: 100svh;
     height: auto;
+  }
+
+  .console-body {
+    align-items: stretch;
   }
 
   .pills {
@@ -859,8 +853,10 @@ input[type="number"]:focus {
   }
 
   .drive {
+    height: auto;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: auto minmax(260px, 1fr);
+    grid-template-rows: auto auto;
+    align-items: stretch;
   }
 
   .center-screen {
@@ -869,10 +865,17 @@ input[type="number"]:focus {
   }
 
   .center-card {
-    padding: 16px 18px;
+    padding: 18px;
+    gap: 16px;
+  }
+
+  .screen-section + .screen-section {
+    padding-top: 14px;
   }
 
   .joycon {
+    height: auto;
+    min-height: 230px;
     padding: 8px;
   }
 
@@ -897,19 +900,23 @@ input[type="number"]:focus {
     border-radius: 4px 10px 10px 4px;
   }
 
-  .pad-col,
+  .pad-col {
+    width: min(116px, 100%);
+    height: 168px;
+    padding: 10px;
+    gap: 10px;
+  }
+
   .pad-row {
-    flex: 1;
-    height: auto;
-    min-height: 160px;
-    margin: 0;
+    width: 100%;
+    height: 100px;
     padding: 10px;
     gap: 10px;
   }
 
   .ico-svg {
-    width: 30px;
-    height: 30px;
+    width: 28px;
+    height: 28px;
   }
 
   .pre {
@@ -918,7 +925,8 @@ input[type="number"]:focus {
   }
 
   .cfg {
-    padding: 16px;
+    padding: 18px;
+    align-self: flex-start;
   }
 
   .cfg-grid {
