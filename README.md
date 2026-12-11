@@ -130,14 +130,14 @@ Proses tuning dilakukan secara bertahap: (1) mencari `PWM Base` tepat di bawah a
 **Nilai Parameter Final (Tersimpan di NVS Flash & Default `include/config.h`):**
 | Parameter | Default `config.h` | Nilai Akhir di Flash Robot | Fungsi |
 | :--- | :---: | :---: | :--- |
-| `Target (°)` | `0,00°` | `[Isi nilai akhir Flash]`° | Offset titik keseimbangan mekanik (CoG) |
-| `Kp` | `24,0` | `[Isi]` | Kekakuan penegakan & daya tolak dorongan |
-| `Ki` | `65,0` | `[Isi]` | Koreksi error statis & kompensasi back-EMF |
-| `Kd` | `0,95` | `[Isi]` | Peredam kecepatan jatuh (berbasis gyro langsung) |
-| `PWM Base` | `24` | `[Isi]` | Kompensasi deadzone dinamis 500 Hz (tanpa jitter) |
-| `Kt Trim` | `0,0` | `[Isi]` | Auto-trim torsi jangka panjang |
-| `L/R Trim` | `0,0` | `[Isi]` | Penyeimbang selisih motor kiri vs kanan |
-| `Kelajuan` (`driveSpeed`) | `60` | `[Isi]` | Kecepatan jalan remote (`20–95 PWM`) |
+| `Target (°)` | `0,00°` | `-0,20`° | Offset titik keseimbangan mekanik (CoG) |
+| `Kp` | `24,0` | `18,50` | Kekakuan penegakan & daya tolak dorongan |
+| `Ki` | `65,0` | `55,0` | Koreksi error statis & kompensasi back-EMF |
+| `Kd` | `0,95` | `0,380` | Peredam kecepatan jatuh (berbasis gyro langsung) |
+| `PWM Base` | `24` | `18` | Kompensasi deadzone dinamis 500 Hz (tanpa jitter) |
+| `Kt Trim` | `0,0` | `6,0` | Auto-trim torsi jangka panjang |
+| `L/R Trim` | `0,0` | `14,0` | Penyeimbang selisih motor kiri vs kanan |
+| `Kelajuan` (`driveSpeed`) | `60` | `20 - 95` | Kecepatan jalan remote (`20–95 PWM`) |
 
 ---
 
