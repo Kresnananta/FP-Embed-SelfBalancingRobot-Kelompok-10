@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <title>SBR Landscape Remote</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="app">
+    <!-- Top Bar: Telemetry + Quick Switch Config & Fullscreen Landscape -->
+    <div class="topbar">
+      <div class="pills">
+        <span class="pill">WS: <b id="ws" class="err">Offline</b></span>
+        <span class="pill">Sudut: <b id="ang">0.0</b>&deg;</span>
+        <span class="pill">Target: <b id="tgt">0.0</b>&deg;</span>
+        <span class="pill">PWM: <b id="pwm">0/0</b></span>
+        <span class="pill">Status: <b id="st">STOP</b></span>
+      </div>
+      <div class="nav-btns">
+        <button id="btnMode" class="nav-btn" onclick="toggleConfig()">&#9881; Konfigurasi</button>
+        <button class="nav-btn sub" onclick="goLandscape()">&#9974; Full</button>
+      </div>
+    </div>
+
+    <!-- VIEW 1: LANDSCAPE DRIVE COCKPIT -->
+    <div id="viewDrive" class="drive">
+      <!-- Kiri: MAJU / MUNDUR (Jempol Kiri) -->
+      <div class="pad-col">
+        <button class="ctrl-btn" data-dir="fwd"><span class="ico">&#9650;</span><span>MAJU</span></button>
+        <button class="ctrl-btn" data-dir="back"><span class="ico">&#9660;</span><span>MUNDUR</span></button>
+      </div>
+
+      <!-- Tengah: Kontrol Kelajuan + Preset + STOP -->
+      <div class="center-card">
+        <div>
+          <div class="spd-head">
+            <span>KELAJUAN KONTROL</span>
+            <span class="spd-val"><span id="spdLabel">60</span> PWM</span>
+          </div>
+          <div class="spd-slider-row">
+            <button class="step" onclick="setSpeed(curSpeed-5)">-</button>
+            <input id="spdQuick" type="range" min="20" max="95" step="5" value="60" oninput="setSpeed(this.value)">
+            <button class="step" onclick="setSpeed(curSpeed+5)">+</button>
+          </div>
+        </div>
+
+        <div class="presets">
+          <button class="pre" id="pre40" onclick="setSpeed(40)">Pelan (40)</button>
+          <button class="pre on" id="pre60" onclick="setSpeed(60)">Sedang (60)</button>
+          <button class="pre" id="pre80" onclick="setSpeed(80)">Cepat (80)</button>
+        </div>
+
+        <div id="dirState" class="dir-badge">ARAH: DIAM</div>
+        <button class="stop-btn" onclick="emergencyStop()">STOP GERAK</button>
+      </div>
+
+      <!-- Kanan: KIRI / KANAN (Jempol Kanan) -->
+      <div class="pad-row">
+        <button class="ctrl-btn" data-dir="left"><span class="ico">&#9664;</span><span>KIRI</span></button>
+        <button class="ctrl-btn" data-dir="right"><span class="ico">&#9654;</span><span>KANAN</span></button>
+      </div>
+    </div>
+
+    <!-- VIEW 2: LANDSCAPE 2-COLUMN CONFIGURATION PANEL -->
+    <div id="viewCfg" class="cfg">
+      <div class="cfg-grid">
+        <div class="row">
+          <label>Target (&deg;)</label>
+          <input id="r_t" type="range" min="-15" max="15" step="0.1">
+          <button class="step" onclick="nudge('t',-0.1)">-</button>
+          <input id="n_t" type="number" inputmode="decimal" step="0.1">
+          <button class="step" onclick="nudge('t',0.1)">+</button>
+        </div>
+        <div class="row">
+          <label>PWM Base</label>
+          <input id="r_b" type="range" min="0" max="120" step="1">
+          <button class="step" onclick="nudge('b',-1)">-</button>
+          <input id="n_b" type="number" inputmode="numeric" step="1">
+          <button class="step" onclick="nudge('b',1)">+</button>
+        </div>
+        <div class="row">
+          <label>Kp</label>
+          <input id="r_p" type="range" min="0" max="80" step="0.5">
+          <button class="step" onclick="nudge('p',-0.5)">-</button>
+          <input id="n_p" type="number" inputmode="decimal" step="0.5">
+          <button class="step" onclick="nudge('p',0.5)">+</button>
+        </div>
+        <div class="row">
+          <label>Kt Trim</label>
+          <input id="r_k" type="range" min="0" max="80" step="1">
+          <button class="step" onclick="nudge('k',-1)">-</button>
+          <input id="n_k" type="number" inputmode="decimal" step="1">
+          <button class="step" onclick="nudge('k',1)">+</button>
+        </div>
+        <div class="row">
+          <label>Ki</label>
+          <input id="r_i" type="range" min="0" max="400" step="5">
+          <button class="step" onclick="nudge('i',-5)">-</button>
+          <input id="n_i" type="number" inputmode="decimal" step="5">
+          <button class="step" onclick="nudge('i',5)">+</button>
+        </div>
+        <div class="row">
+          <label>L/R Trim</label>
+          <input id="r_m" type="range" min="-35" max="35" step="1">
+          <button class="step" onclick="nudge('m',-1)">-</button>
+          <input id="n_m" type="number" inputmode="decimal" step="1">
+          <button class="step" onclick="nudge('m',1)">+</button>
+        </div>
+        <div class="row">
+          <label>Kd</label>
+          <input id="r_d" type="range" min="0" max="5" step="0.05">
+          <button class="step" onclick="nudge('d',-0.05)">-</button>
+          <input id="n_d" type="number" inputmode="decimal" step="0.05">
+          <button class="step" onclick="nudge('d',0.05)">+</button>
+        </div>
+        <div class="row">
+          <label>Kelajuan</label>
+          <input id="r_v" type="range" min="20" max="95" step="5">
+          <button class="step" onclick="nudge('v',-5)">-</button>
+          <input id="n_v" type="number" inputmode="numeric" step="5">
+          <button class="step" onclick="nudge('v',5)">+</button>
+        </div>
+      </div>
+
+      <div class="cfg-foot">
+        <div class="cfg-btns">
+          <button class="b-apply" onclick="sendPid(true)">Apply</button>
+          <button class="b-save" onclick="wsSend('S');flashMsg('Tersimpan ke Flash ESP32!')">Save Flash</button>
+          <button class="b-rst" onclick="wsSend('R');flashMsg('Reset ke default config.h')">Reset</button>
+        </div>
+        <div id="msg" class="msg">Siap tuning — ubah angka lalu tekan Save Flash</div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
