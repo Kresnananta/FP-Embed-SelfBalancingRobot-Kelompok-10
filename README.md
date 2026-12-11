@@ -1,5 +1,7 @@
 # Self-Balancing Robot Kelompok 10 (Praktikum Sistem Tertanam)
 
+![Chungpa Potrait](assets/Chungpa.jpg)
+
 ## 1. Judul & Identitas Kelompok
 
 **Judul proyek:** Self-Balancing Robot Berbasis ESP32 dengan Sensor Fusion Madgwick AHRS dan Kendali PID Dual-Core
