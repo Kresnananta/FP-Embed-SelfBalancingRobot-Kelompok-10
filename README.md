@@ -1,4 +1,4 @@
-# Self-Balancing Robot — Kelompok 10 (Praktikum Sistem Tertanam)
+# Self-Balancing Robot Kelompok 10 (Praktikum Sistem Tertanam)
 
 ## 1. Judul & Identitas Kelompok
 
