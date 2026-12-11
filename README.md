@@ -1,6 +1,8 @@
 # Self-Balancing Robot Kelompok 10 (Praktikum Sistem Tertanam)
 
-![Chungpa Potrait](assets/Chungpa.jpg)
+<p align="center">
+  <img src="assets/Chungpa.jpg" alt="Chungpa Potrait" width="300">
+</p>
 
 ## 1. Judul & Identitas Kelompok
 
