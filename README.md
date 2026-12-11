@@ -137,7 +137,7 @@ Proses tuning dilakukan secara bertahap: (1) mencari `PWM Base` tepat di bawah a
 | `PWM Base` | `24` | `18` | Kompensasi deadzone dinamis 500 Hz (tanpa jitter) |
 | `Kt Trim` | `0,0` | `6,0` | Auto-trim torsi jangka panjang |
 | `L/R Trim` | `0,0` | `14,0` | Penyeimbang selisih motor kiri vs kanan |
-| `Kelajuan` (`driveSpeed`) | `60` | `20 - 95` | Kecepatan jalan remote (`20–95 PWM`) |
+| `Kelajuan` (`driveSpeed`) | `60` | `75` | Kecepatan jalan remote (`20–95 PWM`) |
 
 ---
 
