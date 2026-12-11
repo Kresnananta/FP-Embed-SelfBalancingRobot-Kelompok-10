@@ -271,6 +271,14 @@ Kami merevisi desain menjadi sasis v2 (pocket motor 2 mm, hex nut trap M3, Deck 
 
 ---
 
+## 9. Referensi & Lisensi
+
+1. **Archlab Science Tokyo — `robbit_project` (`robbit-esp`):** [github.com/archlab-sciencetokyo/robbit_project](https://github.com/archlab-sciencetokyo/robbit_project) *(MIT License)* — Referensi arsitektur control loop 500 Hz, kompensasi deadzone motor, dan auto-trim torsi (`Kt`).
+2. **x-io Technologies — `Fusion` (`FusionAhrs` / Madgwick AHRS):** [github.com/xioTechnologies/Fusion](https://github.com/xioTechnologies/Fusion) *(MIT License)* — Algoritma sensor fusion quaternion IMU (S. O. H. Madgwick).
+
+### Lisensi
+Proyek ini dirilis di bawah **MIT License** (lihat file `LICENSE`). Bagian algoritma Madgwick AHRS mengikutsertakan hak cipta asli dari `x-io Technologies` dan `Archlab Science Tokyo` sesuai ketentuan lisensi MIT.
+
 ## Struktur Direktori & Panduan Singkat (`Makefile`, Git Bash)
 
 ```text
