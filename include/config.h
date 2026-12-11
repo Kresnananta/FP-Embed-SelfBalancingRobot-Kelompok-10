@@ -82,7 +82,7 @@ constexpr float D_FILTER_ALPHA       = 0.50f;  // Filter ringan pada hardware gy
 // ============================================================================
 // 5. KONFIGURASI REMOTE CONTROL WIFI SOFTAP (Core 0)
 // ============================================================================
-constexpr const char* WIFI_AP_SSID   = "SBR-Kelompok";
+constexpr const char* WIFI_AP_SSID   = "Chungpa-10"; // Nama SSID WiFi robot (SoftAP mode)
 constexpr const char* WIFI_AP_PASS   = "12345678"; // Min 8 karakter
 
 // Kontrol Remote berbasis Cruise-Control (velDamp mengikuti pwmTarget, TIDAK saling melawan!):
