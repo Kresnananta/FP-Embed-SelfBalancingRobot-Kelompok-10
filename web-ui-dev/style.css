@@ -59,6 +59,11 @@
   color: var(--ink-ivory);
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
+}
+
 html,
 body {
   margin: 0;
@@ -69,14 +74,21 @@ body {
   color: var(--ink-ivory);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+  overflow: hidden;
+}
+
+button {
+  touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
-  overflow: hidden;
+  -webkit-touch-callout: none;
 }
 
 .app {
   width: 100%;
   height: 100svh;
+  height: 100dvh;
   display: flex;
 }
 
@@ -100,7 +112,7 @@ body {
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 16px;
-  padding: 10px 22px;
+  padding: max(10px, env(safe-area-inset-top)) max(22px, env(safe-area-inset-right)) 10px max(22px, env(safe-area-inset-left));
   background: linear-gradient(180deg, #1f1c1e 0%, var(--obsidian-rail) 100%);
   border-bottom: 2px solid var(--ivory-line);
   box-shadow: 0 4px 16px rgba(34, 4, 9, 0.32);
@@ -252,7 +264,7 @@ body {
   align-items: center;
   justify-content: center;
   min-height: 0;
-  padding: 20px 24px;
+  padding: 20px max(24px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
 }
 
 /* ==========================================================================
@@ -557,6 +569,7 @@ body {
     inset 0 0 0 1px var(--divider-ivory),
     0 14px 32px rgba(45, 3, 9, 0.36);
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .cfg.show {
@@ -766,39 +779,29 @@ input[type="number"]:focus {
 }
 
 /* ==========================================================================
-   Responsive Breakpoints (Compact Laptop, Tablet & Mobile Portrait)
+   Responsive Breakpoints
+   1) Tablet Landscape (lebar <= 1024px, tinggi > 540px)
+   2) Phone Landscape (semua orientasi landscape dengan tinggi <= 540px)
+   3) Phone & Tablet Portrait (orientasi portrait <= 900px, atau layar sangat sempit <= 600px)
    ========================================================================== */
-@media (max-width: 980px) {
+
+/* 1. Tablet Landscape (mis. iPad 1024x768) */
+@media (orientation: landscape) and (max-width: 1024px) and (min-height: 541px) {
   .topbar {
-    grid-template-columns: 1fr auto;
-    grid-template-rows: auto auto;
-    gap: 10px;
-    padding: 10px 14px;
-  }
-
-  .brand-slot {
-    grid-column: 1;
-    grid-row: 1;
-  }
-
-  .nav-btns {
-    grid-column: 2;
-    grid-row: 1;
+    gap: 12px;
+    padding: max(8px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 8px max(14px, env(safe-area-inset-left));
   }
 
   .pills {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    width: 100%;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: 98px 94px 94px 118px 116px;
   }
 
   .console-body {
-    padding: 14px;
+    padding: 14px max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   }
 
   .drive {
-    grid-template-columns: minmax(190px, 26%) minmax(0, 1fr) minmax(190px, 26%);
+    grid-template-columns: minmax(196px, 25%) minmax(0, 1fr) minmax(196px, 25%);
     gap: 14px;
   }
 
@@ -813,32 +816,349 @@ input[type="number"]:focus {
   }
 }
 
-@media (max-width: 780px) {
-  html,
-  body {
-    overflow-y: auto;
+/* 2. Phone Landscape (667x375, 800x360, 844x390, 915x412, 932x430, dsb.)
+   Single-row topbar + 3-kolom gamepad penuh 100% tinggi layar tanpa terpotong */
+@media (orientation: landscape) and (max-height: 540px) {
+  .topbar {
+    grid-template-columns: 1fr auto 1fr;
+    gap: 8px;
+    padding: max(5px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 5px max(10px, env(safe-area-inset-left));
   }
 
-  .app {
-    height: auto;
-    min-height: 100svh;
-  }
-
-  .console-shell {
-    min-height: 100svh;
-    height: auto;
-  }
-
-  .console-body {
-    align-items: stretch;
+  .brand-name {
+    font-size: 0.9rem;
+    letter-spacing: 0.04em;
   }
 
   .pills {
+    width: min(492px, calc(100vw - 196px));
+    grid-template-columns: minmax(0, 0.96fr) minmax(0, 0.92fr) minmax(0, 0.92fr) minmax(0, 1.14fr) minmax(0, 1.12fr);
+  }
+
+  .pill {
+    height: 36px;
+    padding: 3px 7px;
+    gap: 1px;
+  }
+
+  .pill-lbl {
+    font-size: 0.54rem;
+    letter-spacing: 0.07em;
+  }
+
+  .pill-val {
+    font-size: 0.74rem;
+  }
+
+  .nav-btns {
+    gap: 6px;
+  }
+
+  .nav-btn {
+    width: 34px;
+    height: 34px;
+  }
+
+  .btn-svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .console-body {
+    padding: 8px max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+    align-items: stretch;
+  }
+
+  .drive {
+    height: 100%;
+    grid-template-columns: minmax(128px, 24%) minmax(0, 1fr) minmax(156px, 27%);
+    gap: 10px;
+    align-items: stretch;
+  }
+
+  .joycon {
+    height: 100%;
+    min-height: 0;
+    padding: 6px;
+  }
+
+  .joycon-left {
+    border-radius: 18px 6px 6px 18px;
+  }
+
+  .joycon-right {
+    border-radius: 6px 18px 18px 6px;
+  }
+
+  .faceplate {
+    padding: 10px 8px;
+    gap: 8px;
+    justify-content: space-between;
+  }
+
+  .joycon-left .faceplate {
+    border-radius: 12px 4px 4px 12px;
+  }
+
+  .joycon-right .faceplate {
+    border-radius: 4px 12px 12px 4px;
+  }
+
+  .pinstripes {
+    height: 6px;
+    background: linear-gradient(
+      180deg,
+      #231f1e 0px,
+      #231f1e 1.5px,
+      transparent 1.5px,
+      transparent 4.5px,
+      #231f1e 4.5px,
+      #231f1e 6px
+    );
+  }
+
+  .pad-col {
+    flex: 1;
+    min-height: 0;
+    width: min(102px, 100%);
+    height: auto;
+    max-height: 220px;
+    padding: 8px;
+    gap: 8px;
+    border-radius: 12px;
+  }
+
+  .pad-row {
+    width: 100%;
+    max-width: 212px;
+    height: min(106px, 66%);
+    min-height: 76px;
+    padding: 8px;
+    gap: 8px;
+    border-radius: 12px;
+  }
+
+  .ctrl-btn {
+    border-radius: 9px;
+  }
+
+  .ico-svg {
+    width: 26px;
+    height: 26px;
+  }
+
+  .center-screen {
+    align-self: stretch;
+    height: 100%;
+    min-height: 0;
+  }
+
+  .center-card {
+    padding: 12px 16px;
+    gap: 0;
+    justify-content: space-evenly;
+    min-height: 0;
+  }
+
+  .screen-section {
+    gap: 6px;
+  }
+
+  .screen-section + .screen-section {
+    padding-top: 8px;
+  }
+
+  .section-title {
+    font-size: 0.62rem;
+    letter-spacing: 0.09em;
+  }
+
+  .spd-val {
+    font-size: 1.25rem;
+    min-width: 72px;
+  }
+
+  .spd-val small {
+    font-size: 0.68rem;
+  }
+
+  .spd-slider-row {
+    grid-template-columns: 30px 1fr 30px;
+    gap: 8px;
+  }
+
+  .presets {
+    padding: 3px;
+    gap: 4px;
+  }
+
+  .pre {
+    padding: 7px 4px;
+    font-size: 0.72rem;
+  }
+
+  .dir-badge {
+    height: 34px;
+    font-size: 0.8rem;
+    padding: 0 10px;
+  }
+
+  .step {
+    height: 30px;
+    font-size: 0.9rem;
+  }
+
+  /* Config View di HP Landscape */
+  .cfg {
+    max-width: 100%;
+    height: 100%;
+    padding: 12px 16px;
+    gap: 10px;
+  }
+
+  .cfg-header {
+    padding-bottom: 8px;
+  }
+
+  .cfg-title {
+    font-size: 0.92rem;
+  }
+
+  .cfg-grid {
+    gap: 8px 18px;
+  }
+
+  .row {
+    grid-template-columns: 74px 1fr 28px 56px 28px;
+    gap: 5px;
+    font-size: 0.76rem;
+  }
+
+  .row .step {
+    height: 28px;
+    font-size: 0.86rem;
+  }
+
+  input[type="number"] {
+    height: 28px;
+    font-size: 0.78rem;
+    padding: 2px 4px;
+  }
+
+  .cfg-foot {
+    padding-top: 8px;
+    gap: 10px;
+  }
+
+  .cfg-btns {
+    min-width: 220px;
+    max-width: 360px;
+    gap: 8px;
+  }
+
+  .cfg-btns button {
+    height: 34px;
+    font-size: 0.78rem;
+    padding: 0 10px;
+  }
+
+  .msg {
+    font-size: 0.74rem;
+    min-width: 160px;
+  }
+}
+
+/* Penyesuaian ekstra untuk HP Landscape sangat pendek (< 350px saat address bar aktif) */
+@media (orientation: landscape) and (max-height: 350px) {
+  .topbar {
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+
+  .pill {
+    height: 32px;
+  }
+
+  .nav-btn {
+    width: 30px;
+    height: 30px;
+  }
+
+  .console-body {
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+
+  .faceplate {
+    padding: 6px;
+    gap: 5px;
+  }
+
+  .pinstripes {
+    height: 4px;
+  }
+
+  .center-card {
+    padding: 8px 12px;
+  }
+
+  .screen-section + .screen-section {
+    padding-top: 6px;
+  }
+
+  .dir-badge {
+    height: 28px;
+    font-size: 0.76rem;
+  }
+}
+
+/* 3. Phone & Tablet Portrait (360x740, 375x667, 390x844, 412x915, 430x932, 768x1024)
+   Memenuhi penuh 100dvh layar portrait tanpa ruang kosong berlebih atau terpotong */
+@media (orientation: portrait) and (max-width: 900px) {
+  .topbar {
+    grid-template-columns: 1fr auto;
+    grid-template-rows: auto auto;
+    gap: 8px;
+    padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
+  }
+
+  .brand-slot {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .brand-name {
+    font-size: 1rem;
+  }
+
+  .nav-btns {
+    grid-column: 2;
+    grid-row: 1;
+    gap: 6px;
+  }
+
+  .nav-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .btn-svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .pills {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    width: 100%;
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 
   .pill {
     grid-column: span 2;
+    height: 40px;
+    padding: 4px 10px;
+    gap: 2px;
     border-bottom: 1px solid var(--divider-dark);
   }
 
@@ -852,64 +1172,113 @@ input[type="number"]:focus {
     border-bottom: none;
   }
 
+  .pill-lbl {
+    font-size: 0.58rem;
+  }
+
+  .pill-val {
+    font-size: 0.82rem;
+  }
+
+  .console-body {
+    padding: 10px max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+    align-items: stretch;
+  }
+
   .drive {
-    height: auto;
+    height: 100%;
+    min-height: 0;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: auto auto;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 10px;
     align-items: stretch;
   }
 
   .center-screen {
     grid-column: 1 / -1;
     order: -1;
+    align-self: stretch;
   }
 
   .center-card {
-    padding: 18px;
-    gap: 16px;
+    padding: 14px 16px;
+    gap: 12px;
+  }
+
+  .screen-section {
+    gap: 8px;
   }
 
   .screen-section + .screen-section {
-    padding-top: 14px;
+    padding-top: 12px;
+  }
+
+  .spd-val {
+    font-size: 1.5rem;
+  }
+
+  .spd-slider-row {
+    grid-template-columns: 34px 1fr 34px;
+    gap: 10px;
+  }
+
+  .step {
+    height: 34px;
+  }
+
+  .pre {
+    font-size: 0.76rem;
+    padding: 9px 4px;
+  }
+
+  .dir-badge {
+    height: 40px;
+    font-size: 0.86rem;
   }
 
   .joycon {
-    height: auto;
-    min-height: 230px;
-    padding: 8px;
+    height: 100%;
+    min-height: 0;
+    padding: 7px;
   }
 
   .joycon-left {
-    border-radius: 16px 6px 6px 16px;
+    border-radius: 18px 6px 6px 18px;
   }
 
   .joycon-right {
-    border-radius: 6px 16px 16px 6px;
+    border-radius: 6px 18px 18px 6px;
   }
 
   .faceplate {
     padding: 12px 10px;
     gap: 10px;
+    justify-content: space-between;
   }
 
   .joycon-left .faceplate {
-    border-radius: 10px 4px 4px 10px;
+    border-radius: 11px 4px 4px 11px;
   }
 
   .joycon-right .faceplate {
-    border-radius: 4px 10px 10px 4px;
+    border-radius: 4px 11px 11px 4px;
   }
 
   .pad-col {
+    flex: 1;
+    min-height: 0;
     width: min(116px, 100%);
-    height: 168px;
+    height: auto;
+    max-height: 224px;
     padding: 10px;
     gap: 10px;
   }
 
   .pad-row {
     width: 100%;
-    height: 100px;
+    max-width: 196px;
+    height: min(112px, 56%);
+    min-height: 82px;
     padding: 10px;
     gap: 10px;
   }
@@ -919,22 +1288,85 @@ input[type="number"]:focus {
     height: 28px;
   }
 
-  .pre {
-    font-size: 0.74rem;
-    padding: 10px 4px;
+  /* Config View di HP Portrait */
+  .cfg {
+    width: 100%;
+    max-width: 100%;
+    height: 100%;
+    padding: 14px;
+    gap: 12px;
+    align-self: stretch;
   }
 
-  .cfg {
-    padding: 18px;
-    align-self: flex-start;
+  .cfg-header {
+    padding-bottom: 10px;
+  }
+
+  .cfg-title {
+    font-size: 0.96rem;
   }
 
   .cfg-grid {
     grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .row {
+    grid-template-columns: 76px 1fr 30px 60px 30px;
+    gap: 6px;
+    font-size: 0.8rem;
+  }
+
+  .row .step {
+    height: 32px;
+  }
+
+  input[type="number"] {
+    height: 32px;
+    font-size: 0.82rem;
+  }
+
+  .cfg-foot {
+    margin-top: auto;
+    padding-top: 12px;
+    gap: 10px;
+  }
+
+  .cfg-btns {
+    max-width: 100%;
+    min-width: 0;
+    width: 100%;
+    gap: 8px;
+  }
+
+  .cfg-btns button {
+    height: 38px;
+    font-size: 0.82rem;
+    padding: 0 10px;
   }
 
   .msg {
-    text-align: left;
+    text-align: center;
+    min-width: 100%;
+    font-size: 0.76rem;
+  }
+}
+
+/* Portrait layar sangat pendek (< 560px) -> izinkan scroll lembut agar tidak pernah terpotong */
+@media (orientation: portrait) and (max-height: 560px) {
+  html,
+  body {
+    overflow-y: auto;
+  }
+
+  .app,
+  .console-shell {
+    height: auto;
+    min-height: 100dvh;
+  }
+
+  .joycon {
+    min-height: 210px;
   }
 }
 
