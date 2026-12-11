@@ -3,26 +3,25 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-  <title>SBR-10 // Switch Gamepad Remote</title>
+  <title>충파-10 // Famicom Switch Remote</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+KR:wght@700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
   <div class="app">
-    <main class="console-shell" aria-label="Self-Balancing Robot Gamepad Controller">
-      <!-- Fixed Top Status & Mode Bar -->
+    <main class="console-shell" aria-label="충파-10 Self-Balancing Robot Controller">
+      <!-- Top Matte-Obsidian Switch Rail: Brand (Left) | Fixed Telemetry (Dead Center) | Icon Controls (Right) -->
       <header class="topbar">
-        <div class="brand-lockup" aria-label="Identitas Robot">
-          <span class="brand-marks" aria-hidden="true">
-            <i class="mark-blue"></i>
-            <i class="mark-red"></i>
-          </span>
-          <span class="brand-name">SBR-10</span>
+        <div class="brand-slot">
+          <div class="brand-lockup" aria-label="충파-10">
+            <span class="brand-accent" aria-hidden="true"></span>
+            <span class="brand-name">충파-10</span>
+          </div>
         </div>
 
-        <!-- Fixed-slot Telemetry Grid: nilai berubah tanpa menggeser layout -->
+        <!-- Dead-Center Fixed 5-Slot Telemetry Bar: zero layout shift saat nilai berubah -->
         <div class="pills" role="status" aria-live="off">
           <div class="pill">
             <span class="pill-lbl">WS</span>
@@ -46,183 +45,174 @@
           </div>
         </div>
 
+        <!-- Icon-only Action Controls (Konfigurasi & Fullscreen) -->
         <div class="nav-btns">
-          <button id="btnMode" class="nav-btn" type="button" onclick="toggleConfig()">
+          <button id="btnMode" class="nav-btn" type="button" title="Konfigurasi" aria-label="Konfigurasi" onclick="toggleConfig()">
             <svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="12" cy="12" r="3"></circle>
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
             </svg>
-            <span>Konfigurasi</span>
           </button>
-          <button class="nav-btn sub" type="button" onclick="goLandscape()">
+          <button class="nav-btn sub" type="button" title="Layar Penuh" aria-label="Layar Penuh" onclick="goLandscape()">
             <svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
             </svg>
-            <span>Full</span>
           </button>
         </div>
       </header>
 
-      <!-- VIEW 1: SWITCH HANDHELD GAMEPAD COCKPIT -->
-      <section id="viewDrive" class="drive" aria-label="Panel Kendali Gamepad">
-        <!-- Left Joy-Con: MAJU / MUNDUR (Terpisah di sisi kiri) -->
-        <div class="joycon joycon-left">
-          <div class="joycon-meta">
-            <span class="joycon-tag">THROTTLE</span>
-            <span class="joycon-hint">W / S</span>
-          </div>
-          <div class="pad-col">
-            <button class="ctrl-btn" type="button" data-dir="fwd">
-              <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true">
-                <polyline points="6 15 12 8 18 15"></polyline>
-              </svg>
-              <span class="ctrl-lbl">MAJU</span>
-            </button>
-            <button class="ctrl-btn" type="button" data-dir="back">
-              <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true">
-                <polyline points="6 9 12 16 18 9"></polyline>
-              </svg>
-              <span class="ctrl-lbl">MUNDUR</span>
-            </button>
-          </div>
-          <div class="joycon-leds" aria-hidden="true">
-            <span class="led on"></span><span class="led"></span><span class="led"></span><span class="led"></span>
-          </div>
-        </div>
-
-        <!-- Center Switch Screen: Kontrol Kelajuan + Preset + Status Arah -->
-        <div class="center-screen">
-          <div class="center-card">
-            <div class="screen-section speed-section">
-              <div class="spd-head">
-                <span class="section-title">KELAJUAN KONTROL</span>
-                <span class="spd-val"><span id="spdLabel">60</span> <small>PWM</small></span>
+      <!-- Full-Screen Famicom Crimson Body -->
+      <div class="console-body">
+        <!-- VIEW 1: FAMICOM SWITCH GAMEPAD COCKPIT -->
+        <section id="viewDrive" class="drive" aria-label="Panel Kendali Gamepad">
+          <!-- Left Wing: Kontrol Maju / Mundur (Vertikal, ikon panah saja) -->
+          <div class="joycon joycon-left">
+            <div class="faceplate">
+              <div class="pinstripes" aria-hidden="true"></div>
+              <div class="pad-col">
+                <button class="ctrl-btn" type="button" data-dir="fwd" aria-label="Maju">
+                  <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 5L4.5 15.5h15L12 5z"></path>
+                  </svg>
+                </button>
+                <button class="ctrl-btn" type="button" data-dir="back" aria-label="Mundur">
+                  <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 19L4.5 8.5h15L12 19z"></path>
+                  </svg>
+                </button>
               </div>
-              <div class="spd-slider-row">
-                <button class="step" type="button" aria-label="Kurangi kelajuan" onclick="setSpeed(curSpeed-5)">&minus;</button>
-                <input id="spdQuick" type="range" min="20" max="95" step="5" value="60" aria-label="Kelajuan kontrol" oninput="setSpeed(this.value)">
-                <button class="step" type="button" aria-label="Tambah kelajuan" onclick="setSpeed(curSpeed+5)">+</button>
-              </div>
-            </div>
-
-            <div class="screen-section preset-section">
-              <span class="section-title">PRESET KECEPATAN</span>
-              <div class="presets">
-                <button class="pre" id="pre40" type="button" onclick="setSpeed(40)">Pelan (40)</button>
-                <button class="pre on" id="pre60" type="button" onclick="setSpeed(60)">Sedang (60)</button>
-                <button class="pre" id="pre80" type="button" onclick="setSpeed(80)">Cepat (80)</button>
-              </div>
-            </div>
-
-            <div class="screen-section direction-section">
-              <span class="section-title">VEKTOR GERAK AKTIF</span>
-              <div id="dirState" class="dir-badge">ARAH: DIAM</div>
-              <p class="kbd-note">Keyboard: W A S D / Panah &middot; Multi-touch aktif</p>
+              <div class="pinstripes" aria-hidden="true"></div>
             </div>
           </div>
-        </div>
 
-        <!-- Right Joy-Con: KIRI / KANAN (Terpisah di sisi kanan) -->
-        <div class="joycon joycon-right">
-          <div class="joycon-meta">
-            <span class="joycon-tag">STEERING</span>
-            <span class="joycon-hint">A / D</span>
-          </div>
-          <div class="pad-row">
-            <button class="ctrl-btn" type="button" data-dir="left">
-              <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true">
-                <polyline points="15 6 8 12 15 18"></polyline>
-              </svg>
-              <span class="ctrl-lbl">KIRI</span>
-            </button>
-            <button class="ctrl-btn" type="button" data-dir="right">
-              <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true">
-                <polyline points="9 6 16 12 9 18"></polyline>
-              </svg>
-              <span class="ctrl-lbl">KANAN</span>
-            </button>
-          </div>
-          <div class="joycon-leds" aria-hidden="true">
-            <span class="led"></span><span class="led"></span><span class="led"></span><span class="led on"></span>
-          </div>
-        </div>
-      </section>
+          <!-- Center Instrument Display: Kelajuan + Preset + Status Arah -->
+          <div class="center-screen">
+            <div class="center-card">
+              <div class="screen-section speed-section">
+                <div class="spd-head">
+                  <span class="section-title">KELAJUAN KONTROL</span>
+                  <span class="spd-val"><span id="spdLabel">60</span> <small>PWM</small></span>
+                </div>
+                <div class="spd-slider-row">
+                  <button class="step" type="button" aria-label="Kurangi kelajuan" onclick="setSpeed(curSpeed-5)">&minus;</button>
+                  <input id="spdQuick" type="range" min="20" max="95" step="5" value="60" aria-label="Kelajuan kontrol" oninput="setSpeed(this.value)">
+                  <button class="step" type="button" aria-label="Tambah kelajuan" onclick="setSpeed(curSpeed+5)">+</button>
+                </div>
+              </div>
 
-      <!-- VIEW 2: LANDSCAPE 2-COLUMN CONFIGURATION PANEL -->
-      <section id="viewCfg" class="cfg" aria-label="Panel Konfigurasi PID">
-        <div class="cfg-header">
-          <h1 class="cfg-title">Tuning Parameter PID &amp; Motor</h1>
-          <span class="cfg-sub">Perubahan langsung dikirim ke controller via WebSocket</span>
-        </div>
+              <div class="screen-section preset-section">
+                <span class="section-title">PRESET KECEPATAN</span>
+                <div class="presets">
+                  <button class="pre" id="pre40" type="button" onclick="setSpeed(40)">Pelan (40)</button>
+                  <button class="pre on" id="pre60" type="button" onclick="setSpeed(60)">Sedang (60)</button>
+                  <button class="pre" id="pre80" type="button" onclick="setSpeed(80)">Cepat (80)</button>
+                </div>
+              </div>
 
-        <div class="cfg-grid">
-          <div class="row">
-            <label for="n_t">Target (&deg;)</label>
-            <input id="r_t" type="range" min="-15" max="15" step="0.1" aria-label="Slider Target">
-            <button class="step" type="button" onclick="nudge('t',-0.1)">&minus;</button>
-            <input id="n_t" type="number" inputmode="decimal" step="0.1">
-            <button class="step" type="button" onclick="nudge('t',0.1)">+</button>
+              <div class="screen-section direction-section">
+                <span class="section-title">VEKTOR GERAK AKTIF</span>
+                <div id="dirState" class="dir-badge">ARAH: DIAM</div>
+              </div>
+            </div>
           </div>
-          <div class="row">
-            <label for="n_b">PWM Base</label>
-            <input id="r_b" type="range" min="0" max="120" step="1" aria-label="Slider PWM Base">
-            <button class="step" type="button" onclick="nudge('b',-1)">&minus;</button>
-            <input id="n_b" type="number" inputmode="numeric" step="1">
-            <button class="step" type="button" onclick="nudge('b',1)">+</button>
-          </div>
-          <div class="row">
-            <label for="n_p">Kp</label>
-            <input id="r_p" type="range" min="0" max="80" step="0.5" aria-label="Slider Kp">
-            <button class="step" type="button" onclick="nudge('p',-0.5)">&minus;</button>
-            <input id="n_p" type="number" inputmode="decimal" step="0.5">
-            <button class="step" type="button" onclick="nudge('p',0.5)">+</button>
-          </div>
-          <div class="row">
-            <label for="n_k">Kt Trim</label>
-            <input id="r_k" type="range" min="0" max="80" step="1" aria-label="Slider Kt Trim">
-            <button class="step" type="button" onclick="nudge('k',-1)">&minus;</button>
-            <input id="n_k" type="number" inputmode="decimal" step="1">
-            <button class="step" type="button" onclick="nudge('k',1)">+</button>
-          </div>
-          <div class="row">
-            <label for="n_i">Ki</label>
-            <input id="r_i" type="range" min="0" max="400" step="5" aria-label="Slider Ki">
-            <button class="step" type="button" onclick="nudge('i',-5)">&minus;</button>
-            <input id="n_i" type="number" inputmode="decimal" step="5">
-            <button class="step" type="button" onclick="nudge('i',5)">+</button>
-          </div>
-          <div class="row">
-            <label for="n_m">L/R Trim</label>
-            <input id="r_m" type="range" min="-35" max="35" step="1" aria-label="Slider L/R Trim">
-            <button class="step" type="button" onclick="nudge('m',-1)">&minus;</button>
-            <input id="n_m" type="number" inputmode="decimal" step="1">
-            <button class="step" type="button" onclick="nudge('m',1)">+</button>
-          </div>
-          <div class="row">
-            <label for="n_d">Kd</label>
-            <input id="r_d" type="range" min="0" max="5" step="0.05" aria-label="Slider Kd">
-            <button class="step" type="button" onclick="nudge('d',-0.05)">&minus;</button>
-            <input id="n_d" type="number" inputmode="decimal" step="0.05">
-            <button class="step" type="button" onclick="nudge('d',0.05)">+</button>
-          </div>
-          <div class="row">
-            <label for="n_v">Kelajuan</label>
-            <input id="r_v" type="range" min="20" max="95" step="5" aria-label="Slider Kelajuan">
-            <button class="step" type="button" onclick="nudge('v',-5)">&minus;</button>
-            <input id="n_v" type="number" inputmode="numeric" step="5">
-            <button class="step" type="button" onclick="nudge('v',5)">+</button>
-          </div>
-        </div>
 
-        <div class="cfg-foot">
-          <div class="cfg-btns">
-            <button class="b-apply" type="button" onclick="sendPid(true)">Apply</button>
-            <button class="b-save" type="button" onclick="wsSend('S');flashMsg('Tersimpan ke Flash ESP32!')">Save Flash</button>
-            <button class="b-rst" type="button" onclick="wsSend('R');flashMsg('Reset ke default config.h')">Reset</button>
+          <!-- Right Wing: Kontrol Kiri / Kanan (Horizontal, ikon panah saja) -->
+          <div class="joycon joycon-right">
+            <div class="faceplate">
+              <div class="pinstripes" aria-hidden="true"></div>
+              <div class="pad-row">
+                <button class="ctrl-btn" type="button" data-dir="left" aria-label="Kiri">
+                  <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M5 12l10.5-7.5v15L5 12z"></path>
+                  </svg>
+                </button>
+                <button class="ctrl-btn" type="button" data-dir="right" aria-label="Kanan">
+                  <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M19 12L8.5 4.5v15L19 12z"></path>
+                  </svg>
+                </button>
+              </div>
+              <div class="pinstripes" aria-hidden="true"></div>
+            </div>
           </div>
-          <div id="msg" class="msg">Siap tuning — ubah angka lalu tekan Save Flash</div>
-        </div>
-      </section>
+        </section>
+
+        <!-- VIEW 2: FULL-SCREEN 2-COLUMN CONFIGURATION PANEL -->
+        <section id="viewCfg" class="cfg" aria-label="Panel Konfigurasi PID">
+          <div class="cfg-header">
+            <h1 class="cfg-title">Tuning Parameter PID &amp; Motor</h1>
+            <span class="cfg-sub">Perubahan langsung dikirim ke controller via WebSocket</span>
+          </div>
+
+          <div class="cfg-grid">
+            <div class="row">
+              <label for="n_t">Target (&deg;)</label>
+              <input id="r_t" type="range" min="-15" max="15" step="0.1" aria-label="Slider Target">
+              <button class="step" type="button" onclick="nudge('t',-0.1)">&minus;</button>
+              <input id="n_t" type="number" inputmode="decimal" step="0.1">
+              <button class="step" type="button" onclick="nudge('t',0.1)">+</button>
+            </div>
+            <div class="row">
+              <label for="n_b">PWM Base</label>
+              <input id="r_b" type="range" min="0" max="120" step="1" aria-label="Slider PWM Base">
+              <button class="step" type="button" onclick="nudge('b',-1)">&minus;</button>
+              <input id="n_b" type="number" inputmode="numeric" step="1">
+              <button class="step" type="button" onclick="nudge('b',1)">+</button>
+            </div>
+            <div class="row">
+              <label for="n_p">Kp</label>
+              <input id="r_p" type="range" min="0" max="80" step="0.5" aria-label="Slider Kp">
+              <button class="step" type="button" onclick="nudge('p',-0.5)">&minus;</button>
+              <input id="n_p" type="number" inputmode="decimal" step="0.5">
+              <button class="step" type="button" onclick="nudge('p',0.5)">+</button>
+            </div>
+            <div class="row">
+              <label for="n_k">Kt Trim</label>
+              <input id="r_k" type="range" min="0" max="80" step="1" aria-label="Slider Kt Trim">
+              <button class="step" type="button" onclick="nudge('k',-1)">&minus;</button>
+              <input id="n_k" type="number" inputmode="decimal" step="1">
+              <button class="step" type="button" onclick="nudge('k',1)">+</button>
+            </div>
+            <div class="row">
+              <label for="n_i">Ki</label>
+              <input id="r_i" type="range" min="0" max="400" step="5" aria-label="Slider Ki">
+              <button class="step" type="button" onclick="nudge('i',-5)">&minus;</button>
+              <input id="n_i" type="number" inputmode="decimal" step="5">
+              <button class="step" type="button" onclick="nudge('i',5)">+</button>
+            </div>
+            <div class="row">
+              <label for="n_m">L/R Trim</label>
+              <input id="r_m" type="range" min="-35" max="35" step="1" aria-label="Slider L/R Trim">
+              <button class="step" type="button" onclick="nudge('m',-1)">&minus;</button>
+              <input id="n_m" type="number" inputmode="decimal" step="1">
+              <button class="step" type="button" onclick="nudge('m',1)">+</button>
+            </div>
+            <div class="row">
+              <label for="n_d">Kd</label>
+              <input id="r_d" type="range" min="0" max="5" step="0.05" aria-label="Slider Kd">
+              <button class="step" type="button" onclick="nudge('d',-0.05)">&minus;</button>
+              <input id="n_d" type="number" inputmode="decimal" step="0.05">
+              <button class="step" type="button" onclick="nudge('d',0.05)">+</button>
+            </div>
+            <div class="row">
+              <label for="n_v">Kelajuan</label>
+              <input id="r_v" type="range" min="20" max="95" step="5" aria-label="Slider Kelajuan">
+              <button class="step" type="button" onclick="nudge('v',-5)">&minus;</button>
+              <input id="n_v" type="number" inputmode="numeric" step="5">
+              <button class="step" type="button" onclick="nudge('v',5)">+</button>
+            </div>
+          </div>
+
+          <div class="cfg-foot">
+            <div class="cfg-btns">
+              <button class="b-apply" type="button" onclick="sendPid(true)">Apply</button>
+              <button class="b-save" type="button" onclick="wsSend('S');flashMsg('Tersimpan ke Flash ESP32!')">Save Flash</button>
+              <button class="b-rst" type="button" onclick="wsSend('R');flashMsg('Reset ke default config.h')">Reset</button>
+            </div>
+            <div id="msg" class="msg">Siap tuning — ubah angka lalu tekan Save Flash</div>
+          </div>
+        </section>
+      </div>
     </main>
   </div>
 

@@ -44,9 +44,9 @@ let mockTick = 0;
 function flashMsg(text) {
   const m = document.getElementById('msg');
   m.textContent = text;
-  m.style.color = '#4ade80';
+  m.style.color = '#34d399';
   setTimeout(() => {
-    m.style.color = '#94a3b8';
+    m.style.color = '#cbb99a';
   }, 1600);
 }
 
@@ -54,13 +54,13 @@ const ICON_CONFIG =
   '<svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true">' +
   '<circle cx="12" cy="12" r="3"></circle>' +
   '<path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>' +
-  '</svg><span>Konfigurasi</span>';
+  '</svg>';
 
 const ICON_DRIVE =
   '<svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true">' +
   '<rect x="2" y="6" width="20" height="12" rx="4"></rect>' +
   '<path d="M6 12h4m-2-2v4m7-1h.01M18 11h.01"></path>' +
-  '</svg><span>Kontrol</span>';
+  '</svg>';
 
 function toggleConfig() {
   inCfg = !inCfg;
@@ -68,6 +68,8 @@ function toggleConfig() {
   document.getElementById('viewCfg').classList.toggle('show', inCfg);
   const b = document.getElementById('btnMode');
   b.innerHTML = inCfg ? ICON_DRIVE : ICON_CONFIG;
+  b.title = inCfg ? 'Kontrol' : 'Konfigurasi';
+  b.setAttribute('aria-label', inCfg ? 'Kontrol' : 'Konfigurasi');
   b.classList.toggle('active', inCfg);
   if (inCfg) emergencyStop();
 }
@@ -158,7 +160,7 @@ function recomputeDrive() {
 
   const ds = document.getElementById('dirState');
   ds.textContent = 'ARAH: ' + (lbl.length ? lbl.join(' + ') : 'DIAM');
-  ds.style.color = lbl.length ? '#38bdf8' : '#94a3b8';
+  ds.style.color = lbl.length ? '#f0cf85' : '#cbb99a';
   wsSend('J,' + joyY + ',' + joyX);
 }
 
