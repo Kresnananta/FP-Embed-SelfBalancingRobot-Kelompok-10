@@ -50,12 +50,24 @@ function flashMsg(text) {
   }, 1600);
 }
 
+const ICON_CONFIG =
+  '<svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true">' +
+  '<circle cx="12" cy="12" r="3"></circle>' +
+  '<path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>' +
+  '</svg><span>Konfigurasi</span>';
+
+const ICON_DRIVE =
+  '<svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true">' +
+  '<rect x="2" y="6" width="20" height="12" rx="4"></rect>' +
+  '<path d="M6 12h4m-2-2v4m7-1h.01M18 11h.01"></path>' +
+  '</svg><span>Kontrol</span>';
+
 function toggleConfig() {
   inCfg = !inCfg;
   document.getElementById('viewDrive').classList.toggle('hide', inCfg);
   document.getElementById('viewCfg').classList.toggle('show', inCfg);
   const b = document.getElementById('btnMode');
-  b.innerHTML = inCfg ? '&#127918; Kontrol' : '&#9881; Konfigurasi';
+  b.innerHTML = inCfg ? ICON_DRIVE : ICON_CONFIG;
   b.classList.toggle('active', inCfg);
   if (inCfg) emergencyStop();
 }
@@ -235,14 +247,14 @@ function handleMessage(data) {
     document.getElementById('pwm').textContent = p[3] + '/' + p[4];
     const st = document.getElementById('st');
     st.textContent = p[5] === '1' ? 'BALANCE' : 'FALL (<6°)';
-    st.className = p[5] === '1' ? 'ok' : 'err';
+    st.className = p[5] === '1' ? 'pill-val ok' : 'pill-val err';
   }
 }
 
 function startLocalPreviewMock() {
   const wsEl = document.getElementById('ws');
   wsEl.textContent = 'Preview';
-  wsEl.className = 'accent';
+  wsEl.className = 'pill-val accent';
   applyConfigValues(mockParams);
 
   // Simulasi telemetri 10 Hz agar layout & interaksi bisa diuji langsung di laptop
@@ -270,12 +282,12 @@ function connect() {
   ws = new WebSocket('ws://' + host + ':81/');
   ws.onopen = () => {
     document.getElementById('ws').textContent = 'Online';
-    document.getElementById('ws').className = 'ok';
+    document.getElementById('ws').className = 'pill-val ok';
     wsSend('G');
   };
   ws.onclose = () => {
     document.getElementById('ws').textContent = 'Offline';
-    document.getElementById('ws').className = 'err';
+    document.getElementById('ws').className = 'pill-val err';
     emergencyStop();
     setTimeout(connect, 1000);
   };
